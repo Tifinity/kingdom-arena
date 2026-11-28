@@ -45,6 +45,10 @@
   为本次新写。
 - 程序化生成的图像：头像裁切、法术球、阴影、像素点、项目图标。
 - 主界面配乐《暮色王庭》（`assets/audio/music/evening_court.ogg`）为原创曲，未使用外部采样。乐谱与合成参数见 `tools/render_main_menu_music.py`。安装 NumPy 和 FFmpeg 后，运行 `python3 tools/render_main_menu_music.py` 可重新导出。
+- 三首阵营主题均为原创合成配乐。安装 NumPy 和 FFmpeg 后，可运行下列脚本重新导出循环 Ogg 文件。
+  - 晨曦王庭《曙光颂》，`python3 tools/render_faction_human.py`。
+  - 荒野兽人《赤土长风》，`python3 tools/render_faction_wilderness.py`。
+  - 暗夜亡灵《长夜回声》，`python3 tools/render_faction_undead.py`。
 - 主界面背景 `assets/ui/main_menu_arena.png` 由 OpenAI ImageGen 内置工具生成。
   - 生成提示词：Use case: stylized-concept. Asset: wide 16:9 title screen backdrop for a Chinese pixel-art medieval fantasy auto-battler. An empty royal stone arena at dusk, viewed from the outer steps, with worn slate flagstones, a monumental arched gate and layered crenellated citadel walls in the center-right, tall burgundy and muted desaturated blue standards with simple geometric emblems, and a few amber braziers. Right two thirds contain the architectural focal point with a clear walk toward the gate. The left quarter is an organically dark near-black indigo stone foreground suitable behind a UI sidebar. Muted ink navy, plum and slate against peach dusk and restrained amber firelight. Hand-crafted 16-bit pixel art, clear hard pixel clusters, sharp edges, finely composed environment, readable large forms and cinematic depth. Full bleed, no characters, text, lettering, interface, framing, or watermarks.
 - 竞技场背景、UI 面板、法阵、战旗、火把等由 Godot 2D 绘图 API / StyleBoxFlat 运行时绘制。
