@@ -52,6 +52,11 @@ theme_override_colors/font_color = Color(0.94, 0.79, 0.51, 1)
 theme_override_font_sizes/font_size = 12
 text = "战力 0"
 
+[node name="PreviewTheme" type="Button" parent="Margin/VBox/PowerRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "试听"
+
 [node name="RestorePreset" type="Button" parent="Margin/VBox/PowerRow"]
 layout_mode = 2
 tooltip_text = "恢复这支队伍的默认角色和站位"
