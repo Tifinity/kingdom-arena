@@ -4415,12 +4415,16 @@ func _check_arena_projection(battle: Battle) -> void:
 		and ring.material_override.render_priority < body.render_priority,
 		"影子和选中圆环都在立绘下方的 3D 地面绘制")
 	var ring_material := ring.material_override as ShaderMaterial
+	var shadow_center := stage.camera.unproject_position(shadow.global_position)
+	var shadow_width := shadow_center.distance_to(stage.camera.unproject_position(shadow.global_position + shadow.global_basis.x * 84.0))
+	var shadow_depth := shadow_center.distance_to(stage.camera.unproject_position(shadow.global_position + shadow.global_basis.y * 28.0))
 	_check(is_equal_approx(shadow.global_transform.basis.x.length(), 0.6)
-		and is_equal_approx(shadow.global_transform.basis.y.length(), 0.35 * UnitGroundVisual3D.HERO_SHADOW_DEPTH_SCALE)
-		and is_equal_approx(float(ring_material.get_shader_parameter("foot_ring_depth")), UnitGroundVisual3D.HERO_RING_DEPTH_SCALE)
+		and absf(shadow_depth / shadow_width - screen.distance_to(south) / screen.distance_to(east)) < 0.001
+		and is_equal_approx(ring.scale.x, ring.scale.z)
+		and is_equal_approx(float(ring_material.get_shader_parameter("team_radius")), unit.team_ring.radius)
 		and is_equal_approx(float(ring_material.get_shader_parameter("selection_radius")), unit.selection_ring.radius)
 		and is_equal_approx(float(ring_material.get_shader_parameter("attack_radius")), unit.selection_ring.attack_range),
-		"影子和脚下圆环只压缩纵深，调试射程保留实际半径")
+		"圆形影子、脚圈与射程共用同一地面投影，保留各自半径和影子宽度")
 	unit.shadow.scale = shadow_scale
 	unit.set_selected(false)
 	unit.set_range_overlay_visible(false)

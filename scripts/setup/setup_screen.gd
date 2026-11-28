@@ -4,7 +4,6 @@ extends Control
 ## 同一座战场上的准备界面，负责英雄名册、阵容和静态详情。
 
 const CARD_SCENE := preload("res://scenes/setup/unit_card.tscn")
-const LAB_SCENE := "res://scenes/debug/hero_lab.tscn"
 
 const DRAWER_HEIGHT := 291.0
 const DRAWER_CLOSED_TOP := -60.0
@@ -34,7 +33,6 @@ var cards: Array[UnitCard] = []
 @onready var random_button: Button = $UI/Root/Footer/Row/Actions/RandomButton
 @onready var clear_button: Button = $UI/Root/Footer/Row/Actions/ClearButton
 @onready var mode_select: OptionButton = $UI/Root/Header/HeaderRight/ModeSelect
-@onready var lab_button: Button = $UI/Root/Header/HeaderRight/LabButton
 @onready var save_match_button: Button = $UI/Root/Header/HeaderRight/SaveMatchButton
 @onready var save_match_dialog: FileDialog = $SaveMatchDialog
 @onready var export_video_button: Button = $UI/Root/Header/HeaderRight/ExportVideoButton
@@ -89,8 +87,7 @@ func _ready() -> void:
 	mode_select.select(mode_select.get_item_index(GameState.battle_mode))
 	mode_select.item_selected.connect(_on_mode_selected)
 	_on_mode_selected(mode_select.selected)
-	$UI/Root/Header/HeaderRight/AudioButton.pressed.connect(AudioMix.open_settings)
-	lab_button.pressed.connect(_on_lab_pressed)
+	$UI/Root/Header/HeaderRight/MenuButton.pressed.connect(_go_to_main_menu)
 	save_match_button.pressed.connect(_on_save_match_pressed)
 	save_match_dialog.file_selected.connect(_save_match)
 	export_video_button.visible = BattleVideoExport.is_available()
@@ -362,10 +359,8 @@ func _on_clear_pressed() -> void:
 	_toast("已清空双方阵容")
 
 
-func _on_lab_pressed() -> void:
-	Engine.time_scale = 1.0
-	get_tree().paused = false
-	get_tree().change_scene_to_file(LAB_SCENE)
+func _go_to_main_menu() -> void:
+	get_tree().change_scene_to_file(GameState.MAIN_MENU_SCENE)
 
 
 func _on_mode_selected(index: int) -> void:

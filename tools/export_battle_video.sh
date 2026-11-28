@@ -48,6 +48,7 @@ cat > "$capture_project/override.cfg" <<'CFG'
 [display]
 window/size/viewport_width=1920
 window/size/viewport_height=1080
+window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 
 [editor]

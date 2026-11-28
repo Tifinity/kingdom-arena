@@ -12,7 +12,7 @@ config_version=5
 
 config/name="王国竞技场"
 config/description="自走棋阵容演武：配置双方英雄，OODA 决策与有限状态机驱动的自动战斗。"
-run/main_scene="res://scenes/setup/setup_screen.tscn"
+run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 boot_splash/bg_color=Color(0.09, 0.083, 0.14, 1)
 boot_splash/show_image=false
@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 AudioMix="*res://scripts/autoload/audio_mix.gd"
+DisplaySettings="*res://scripts/autoload/display_settings.gd"
 UnitCatalog="*res://scripts/autoload/unit_catalog.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 StatusCatalog="*res://scripts/autoload/status_catalog.gd"
@@ -32,7 +33,7 @@ BattleVideoExport="*res://scripts/autoload/battle_video_export.gd"
 window/size/viewport_width=1600
 window/size/viewport_height=900
 window/size/mode=2
-window/stretch/mode="viewport"
+window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
 [gui]
