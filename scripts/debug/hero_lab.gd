@@ -10,7 +10,6 @@ extends Node2D
 const BATTLE_SCENE := preload("res://scenes/battle/battle.tscn")
 const CARD_SCENE := preload("res://scenes/setup/unit_card.tscn")
 const SKILL_CARD_SCENE := preload("res://scenes/debug/skill_card.tscn")
-const SETUP_SCENE := "res://scenes/setup/setup_screen.tscn"
 
 const ACTIVE_SLOT_COUNT := 3
 const PASSIVE_SLOT_INDEX := 3
@@ -81,7 +80,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	# 试炼场 UI 必须在暂停时继续响应；Battle 子节点单独设为 PAUSABLE。
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	back_button.pressed.connect(_go_setup)
+	back_button.pressed.connect(_go_to_main_menu)
 	start_button.pressed.connect(_start_1v1)
 	pause_button.pressed.connect(_toggle_pause)
 	speed_button.pressed.connect(_cycle_speed)
@@ -750,10 +749,10 @@ func _start_1v1() -> void:
 	BattleTransition.start()
 
 
-func _go_setup() -> void:
+func _go_to_main_menu() -> void:
 	Engine.time_scale = 1.0
 	get_tree().paused = false
-	get_tree().change_scene_to_file(SETUP_SCENE)
+	get_tree().change_scene_to_file(GameState.MAIN_MENU_SCENE)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -764,8 +763,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cycle_speed()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
-		_go_setup()
 		get_viewport().set_input_as_handled()
+		_go_to_main_menu()
 	elif is_instance_valid(battle) and battle.training_positioning and is_instance_valid(hero) and hero.alive and is_instance_valid(dummy):
 		_handle_positioning_input(event)
 

@@ -5,6 +5,7 @@ extends Node
 
 enum BattleMode { ELIMINATION, SIEGE }
 
+const MAIN_MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const TEAM_SIZE := 5
 const BATTLE_TIME_LIMIT_SECONDS := 300
 const TEAM_SHORT_NAMES := ["蓝方", "红方"]

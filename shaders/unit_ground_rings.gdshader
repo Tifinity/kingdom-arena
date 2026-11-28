@@ -8,7 +8,6 @@ uniform float selection_radius = 0.0;
 uniform float selection_time = 0.0;
 uniform float attack_radius = 0.0;
 uniform float skill_radius = 0.0;
-uniform float foot_ring_depth = 1.0;
 
 float stroke(float distance_to_center, float radius, float width) {
 	return 1.0 - step(width * 0.5, abs(distance_to_center - radius));
@@ -24,8 +23,7 @@ void fragment() {
 	vec2 point = local + dFdx(local) * offset.x + dFdy(local) * offset.y;
 	float radius = length(point);
 	float angle = atan(point.y, point.x);
-	vec2 foot_scale = vec2(1.0, 1.0 / foot_ring_depth);
-	float foot_distance = length(local * foot_scale);
+	float foot_distance = length(local);
 	float foot_pixel = max(fwidth(foot_distance), 0.001);
 	float line_width = max(fwidth(local.x) + fwidth(local.y), 1.0) * 3.2;
 	vec4 color = vec4(0.0);
@@ -43,10 +41,8 @@ void fragment() {
 	}
 	if (selection_radius > 0.0) {
 		float phase = floor(selection_time * 7.0) * 0.12;
-		vec2 foot_point = point * foot_scale;
-		float foot_angle = atan(foot_point.y, foot_point.x);
-		float dash = step(0.62, fract((foot_angle - phase) / TAU * 8.0));
-		float line = stroke(length(foot_point), selection_radius, max(foot_pixel, 1.0) * 3.2) * (0.28 + 0.68 * dash);
+		float dash = step(0.62, fract((angle - phase) / TAU * 8.0));
+		float line = stroke(radius, selection_radius, max(foot_pixel, 1.0) * 3.2) * (0.28 + 0.68 * dash);
 		color = over(color, vec4(0.95, 0.77, 0.49, line));
 	}
 	ALBEDO = color.rgb / max(color.a, 0.001);

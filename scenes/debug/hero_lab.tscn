@@ -54,7 +54,7 @@ size_flags_horizontal = 3
 [node name="BackButton" type="Button" parent="HUD/Root/TopBar/HBox"]
 custom_minimum_size = Vector2(112, 38)
 layout_mode = 2
-text = "返回布阵"
+text = "返回主界面"
 
 [node name="LeftPanel" type="PanelContainer" parent="HUD/Root"]
 layout_mode = 1
