@@ -1,7 +1,7 @@
 class_name LineupSlot
 extends Button
 
-## 布阵面板中的单个槽位：空槽接收拖拽，已部署时可拖拽移动/交换，× 移除。
+## 布阵面板中的单个槽位：空槽接收拖拽，已部署时可拖拽移动/交换，右键移除。
 
 signal slot_pressed(team: int, slot: int)
 signal remove_requested(team: int, slot: int)
@@ -14,38 +14,22 @@ var team := 0
 var slot := 0
 var definition: UnitDefinition
 
-@onready var index_label: Label = $Margin/HBox/IndexLabel
-@onready var filled: HBoxContainer = $Margin/HBox/Filled
-@onready var empty_state: HBoxContainer = $Margin/HBox/EmptyState
-@onready var portrait: TextureRect = $Margin/HBox/Filled/PortraitFrame/Portrait
-@onready var name_label: Label = $Margin/HBox/Filled/Info/Name
-@onready var meta_label: Label = $Margin/HBox/Filled/Info/Meta
-@onready var stats_label: Label = $Margin/HBox/Filled/Info/Stats
-@onready var remove_button: Button = $RemoveButton
+@onready var filled: HBoxContainer = $Margin/Filled
+@onready var empty_state: Label = $Margin/EmptyState
+@onready var portrait: TextureRect = $Margin/Filled/Portrait
+@onready var name_label: Label = $Margin/Filled/Name
 @onready var drop_highlight: Panel = $DropHighlight
 
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	pressed.connect(_on_pressed)
-	remove_button.pressed.connect(_on_remove_pressed)
 	gui_input.connect(_on_gui_input)
-	_make_children_click_through(self)
-	set_process(true)
-
-
-func _make_children_click_through(node: Node) -> void:
-	for child in node.get_children():
-		if child is Control and child != remove_button:
-			(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_make_children_click_through(child)
 
 
 func configure(p_team: int, p_slot: int) -> void:
 	team = p_team
 	slot = p_slot
-	index_label.text = "%02d" % (slot + 1)
-	index_label.add_theme_color_override("font_color", GameState.team_color(team).darkened(0.1))
 	set_definition(null)
 
 
@@ -54,26 +38,18 @@ func set_definition(p_definition: UnitDefinition) -> void:
 	var has_unit := definition != null
 	filled.visible = has_unit
 	empty_state.visible = not has_unit
-	remove_button.visible = has_unit
 	mouse_default_cursor_shape = Control.CURSOR_DRAG if has_unit else Control.CURSOR_POINTING_HAND
 	if not has_unit:
-		tooltip_text = "空槽位 %d\n从名册拖拽英雄到这里" % (slot + 1)
+		tooltip_text = "从名册拖拽英雄到这里"
 		return
 	portrait.texture = definition.portrait
 	name_label.text = definition.display_name
-	meta_label.text = "%s · %s" % [definition.faction_label(), definition.role]
-	meta_label.add_theme_color_override("font_color", definition.accent_color)
-	stats_label.text = "生命 %d · 攻击 %d" % [roundi(definition.max_hp), roundi(definition.attack_damage)]
-	tooltip_text = "%s · %s\n%s\n拖动到其他槽位可移动/交换；× 或右键移除" % [
-		definition.display_name, definition.role, stats_label.text,
-	]
+	tooltip_text = "%s\n拖动可移动或交换，右键移除" % definition.display_name
 
 
 func set_compact(compact: bool) -> void:
-	custom_minimum_size.y = 44.0 if compact else 60.0
-	var portrait_frame: PanelContainer = portrait.get_parent()
-	portrait_frame.custom_minimum_size = Vector2(32, 32) if compact else Vector2(48, 48)
-	stats_label.visible = not compact
+	custom_minimum_size.y = 40.0 if compact else 46.0
+	portrait.custom_minimum_size = Vector2(30, 30) if compact else Vector2(36, 36)
 
 
 ## 从已部署槽位拖出英雄，用于移动/交换。
@@ -83,17 +59,39 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	var preview: HeroDragPreview = DRAG_PREVIEW.instantiate()
 	preview.setup(definition)
 	set_drag_preview(preview)
-	return HeroDragData.from_slot(team, slot, definition.unit_id)
+	var payload := HeroDragData.from_slot(team, slot, definition.unit_id)
+	payload.card_preview = preview
+	return payload
+
+
+func drop_rejection(payload: HeroDragData) -> String:
+	if not payload.has_current_source() or not UnitCatalog.has_definition(payload.unit_id):
+		return "阵容已变更"
+	if payload.is_from_slot(team, slot):
+		return "原来的槽位"
+	if payload.kind == HeroDragData.Kind.HERO and definition != null and definition.unit_id == payload.unit_id:
+		return "该英雄已在此槽位"
+	return ""
+
+
+func drop_action_text(payload: HeroDragData) -> String:
+	if payload.kind == HeroDragData.Kind.SLOT:
+		return "移至空槽" if definition == null else "与%s交换" % definition.display_name
+	return "部署到此槽" if definition == null else "替换%s" % definition.display_name
+
+
+func set_drop_highlight(active: bool) -> void:
+	drop_highlight.visible = active
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	return data is HeroDragData
+	return data is HeroDragData and drop_rejection(data).is_empty()
 
 
-func _drop_data(_at_position: Vector2, data: Variant) -> void:
-	if not (data is HeroDragData):
+func _drop_data(at_position: Vector2, data: Variant) -> void:
+	if not _can_drop_data(at_position, data):
 		return
-	drop_highlight.visible = false
+	set_drop_highlight(false)
 	var payload := data as HeroDragData
 	if payload.kind == HeroDragData.Kind.HERO:
 		hero_dropped.emit(team, slot, payload.unit_id)
@@ -101,25 +99,8 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 		slot_dropped.emit(payload.source_team, payload.source_slot, team, slot)
 
 
-## 拖拽经过时给槽位一个金色描边；游戏里只有英雄拖拽，所以只看是否在拖拽/是否悬停。
-func _process(_delta: float) -> void:
-	if drop_highlight == null:
-		return
-	if not get_viewport().gui_is_dragging():
-		if drop_highlight.visible:
-			drop_highlight.visible = false
-		return
-	var hovered := get_global_rect().has_point(get_global_mouse_position())
-	if drop_highlight.visible != hovered:
-		drop_highlight.visible = hovered
-
-
 func _on_pressed() -> void:
 	slot_pressed.emit(team, slot)
-
-
-func _on_remove_pressed() -> void:
-	remove_requested.emit(team, slot)
 
 
 func _on_gui_input(event: InputEvent) -> void:

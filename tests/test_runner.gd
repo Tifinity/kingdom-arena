@@ -379,7 +379,9 @@ func _test_setup_scene() -> void:
 	var red: LineupPanel = setup.red_panel
 	_check(blue.slots.size() == 5 and red.slots.size() == 5, "双方各有 5 个布阵槽位")
 	_check(GameState.unit_count(0) == 5 and GameState.unit_count(1) == 5, "默认双方阵容各 5 人")
-	_check(blue.power_label.text.begins_with("战力"), "布阵面板显示战力")
+	_check(blue.restore_preset_button.text == "预设"
+		and blue.restore_preset_button.get_parent() == blue.preset_option.get_parent(),
+		"恢复预设与队伍选择放在同一行")
 	var royal := [&"soldier", &"knight", &"knight_templar", &"armored_axeman", &"lancer"]
 	var orcs := [&"elite_orc", &"armored_orc", &"orc_rider", &"werewolf", &"werebear"]
 	var undead := [&"skeleton", &"armored_skeleton", &"greatsword_skeleton", &"skeleton_archer", &"necromancer"]
@@ -427,8 +429,11 @@ func _test_setup_scene() -> void:
 	_check(blue.slots[0]._can_drop_data(Vector2.ZERO, hero_payload), "槽位可接收英雄拖拽")
 	blue.slots[0]._drop_data(Vector2.ZERO, hero_payload)
 	_check(GameState.get_slot(0, 0) == &"werebear", "拖拽英雄卡到槽位完成部署")
-	blue.slots[0].remove_requested.emit(0, 0)
-	_check(GameState.get_slot(0, 0) == null, "× / 右键移除槽位英雄")
+	var remove_click := InputEventMouseButton.new()
+	remove_click.button_index = MOUSE_BUTTON_RIGHT
+	remove_click.pressed = true
+	blue.slots[0].gui_input.emit(remove_click)
+	_check(GameState.get_slot(0, 0) == null, "右键移除槽位英雄")
 
 	GameState.reset_lineups()
 	setup._refresh_panels()
@@ -454,11 +459,37 @@ func _test_setup_scene() -> void:
 	var unit := arena.unit_in_slot(0, 0)
 	var destination := Vector2(650, 680) * (setup.get_viewport_rect().size / Battle.BASE_SIZE)
 	var screen_point := arena.stage.ground_transform * destination
-	var move_payload := HeroDragData.from_slot(0, 0, unit.definition.unit_id)
+	var original_position := unit.position
+	var original_color := unit.modulate
+	var mouse_grab := arena.stage.ground_transform * unit.position + Vector2(4.0, -24.0)
+	var move_payload: HeroDragData = setup.field._get_drag_data(mouse_grab)
+	_check(move_payload != null
+		and (arena.stage.screen_to_ground(mouse_grab) + move_payload.ground_offset).is_equal_approx(original_position),
+		"从英雄身上抓取时保留鼠标到脚点的偏移")
+	setup.field.force_drag(move_payload, null)
+	_check(setup.field._marker.visible and unit.position == original_position and unit.modulate.a < original_color.a,
+		"拖动只显示预览，原英雄留在原站位")
+	setup.get_viewport().gui_cancel_drag()
+	_check(not setup.field._marker.visible and not setup.field._hint.visible
+		and unit.position == original_position and unit.modulate == original_color,
+		"取消拖动清理提示并原样保留站位")
+	var offset := arena.stage.ground_transform.basis_xform(move_payload.ground_offset)
+	screen_point -= offset
+	var occupied_point := arena.stage.ground_transform * arena.unit_in_slot(0, 1).position - offset
+	var opposing_point := arena.stage.ground_transform * arena.unit_in_slot(1, 0).position - offset
+	var edge_point := arena.stage.ground_transform * Vector2(arena.field_min.x, destination.y) - offset
 	_check(setup.field._can_drop_data(screen_point, move_payload)
-		and not setup.field._can_drop_data(arena.stage.ground_transform * arena.unit_in_slot(0, 1).position, move_payload)
-		and not setup.field._can_drop_data(Vector2(setup.get_viewport_rect().size.x * 0.56, screen_point.y), move_payload),
-		"场上英雄可拖到己方空地，拒绝重叠和越过半场")
+		and setup.field._field_drop(occupied_point, move_payload, unit.definition).reason == "站位被占用"
+		and setup.field._field_drop(opposing_point, move_payload, unit.definition).reason == "超出己方半场"
+		and setup.field._field_drop(edge_point, move_payload, unit.definition).reason == "超出场地边缘",
+		"场上英雄可拖到己方空地，落点判定区分占用、半场和场地边缘")
+	var duplicate := HeroDragData.from_hero(unit.definition.unit_id)
+	_check(blue.slots[0].drop_rejection(move_payload) == "原来的槽位"
+		and blue.slots[1].drop_rejection(move_payload).is_empty()
+		and blue.slots[1].drop_action_text(move_payload).begins_with("与")
+		and blue.slots[0].drop_rejection(duplicate) == "该英雄已在此槽位"
+		and setup.field._field_drop(arena.unit_screen_position(unit), duplicate, unit.definition).reason == "该英雄已在此槽位",
+		"侧栏提示区分原槽与交换，同名英雄不会显示替换提示")
 	setup.field._drop_data(screen_point, move_payload)
 	_check(unit.position.is_equal_approx(destination) and not blue.restore_preset_button.disabled,
 		"拖动落点立即更新布阵和恢复预设按钮")
@@ -1087,6 +1118,8 @@ func _test_compact_ui() -> void:
 	await get_tree().process_frame
 	var desktop_columns := setup.roster_grid.columns
 	var field_rect := setup.field.get_global_rect()
+	var stage := setup.battle.stage
+	var field_projection := stage.ground_transform
 	setup.editor.fit_window(Vector2(1024, 600))
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -1096,8 +1129,23 @@ func _test_compact_ui() -> void:
 		and setup.blue_panel.get_global_rect().end.y < drawer_rect.position.y
 		and setup.red_panel.get_global_rect().end.y < drawer_rect.position.y,
 		"小窗中的开始按钮完整可见，名册不遮住阵容槽位")
-	_check(setup.roster_grid.columns < desktop_columns and setup.field.get_global_rect() == field_rect,
-		"名册列数随可用宽度缩减，场地输入仍使用战场视口")
+	_check(setup.roster_grid.columns < desktop_columns and setup.field.get_global_rect() == field_rect
+		and stage.ground_transform.is_equal_approx(field_projection),
+		"名册随界面宽度调整，战场投影和输入视口保持稳定")
+	setup.drawer_toggle.pressed.emit()
+	await get_tree().create_timer(0.11).timeout
+	var closing := setup.drawer_panel.visible and setup.drawer.get_global_rect().position.y > drawer_rect.position.y
+	var closing_projection := stage.ground_transform
+	await get_tree().create_timer(0.15).timeout
+	var closed := not setup.drawer_panel.visible
+	var closed_projection := stage.ground_transform
+	setup.drawer_toggle.pressed.emit()
+	await get_tree().create_timer(0.26).timeout
+	_check(closing and closed and setup.drawer_panel.visible
+		and closing_projection.is_equal_approx(field_projection)
+		and closed_projection.is_equal_approx(field_projection)
+		and stage.ground_transform.is_equal_approx(field_projection),
+		"名册开合动画期间和结束后均保持同一战场投影")
 	setup.editor.fit_window(Vector2(1600, 900))
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -1108,7 +1156,6 @@ func _test_compact_ui() -> void:
 	hud.ui_root.fit_window(Vector2(1024, 600))
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var left_roster := hud.roster_columns[0]
 	var right_roster := hud.roster_columns[1]
 	var first_right: Control = right_roster.get_child(0)
 	var last_right: Control = right_roster.get_child(right_roster.get_child_count() - 1)
@@ -1119,11 +1166,8 @@ func _test_compact_ui() -> void:
 		and last_right.get_global_rect().end.y < controls.get_global_rect().position.y
 		and not controls.get_global_rect().intersects(hud.hint_label.get_global_rect()),
 		"实战小窗的头像完整可见，底部提示与操作按钮各占一侧")
-	var field_left := (setup.battle.stage.ground_transform * setup.battle.field_min).x
-	var field_right := (setup.battle.stage.ground_transform * setup.battle.field_max).x
-	_check(left_roster.get_global_rect().end.x < field_left
-		and right_roster.get_global_rect().position.x > field_right,
-		"实战小窗的英雄卡留在场地边界外")
+	_check(stage.ground_transform.is_equal_approx(field_projection),
+		"从布阵进入实战时沿用战场投影")
 	setup.queue_free()
 	await get_tree().process_frame
 
@@ -4364,10 +4408,10 @@ func _check_arena_projection(battle: Battle) -> void:
 	var training_span := Battle.TRAINING_FIELD_MAX - Battle.TRAINING_FIELD_MIN
 	var screen_min := stage.ground_transform * battle.field_min
 	var screen_max := stage.ground_transform * battle.field_max
-	var viewport := Rect2(Vector2.ZERO, view_size)
-	_check(is_equal_approx(span.x * span.y, 2.0 * training_span.x * training_span.y)
-		and viewport.has_point(screen_min) and viewport.has_point(screen_max),
-		"实战竞技场面积为训练场地的两倍，正交相机覆盖全部边界")
+	var viewport := Rect2(Vector2.ZERO, view_size).grow(0.01)
+	_check(span.x * span.y > 2.0 * training_span.x * training_span.y
+		and viewport.encloses(Rect2(screen_min, screen_max - screen_min)),
+		"扩大实战可交战区域，正交相机仍覆盖全部边界")
 	var floor_mesh := stage.get_node("Floor") as MeshInstance3D
 	var floor_half_span := Vector3(floor_mesh.scale.x, 0.0, floor_mesh.scale.z) * 0.5
 	var paving_min := stage.camera.unproject_position(floor_mesh.position - floor_half_span)
@@ -4438,9 +4482,12 @@ func _check_arena_projection(battle: Battle) -> void:
 	battle._select_at(Vector2.ZERO)
 	var left := battle.hud.roster_columns[0]
 	var right := battle.hud.roster_columns[1]
+	var field_span := battle.field_max - battle.field_min
+	var projected_depth := field_span.y * absf(stage.camera.basis.y.z)
+	var fit_scale := minf(1.0, minf(view_size.x / field_span.x, view_size.y / projected_depth))
 	_check((screen_min + screen_max).distance_to(view_size) < 0.01
-		and screen_min.x > left.get_global_rect().end.x and screen_max.x < right.global_position.x,
-		"竞技场居中，战斗区域完整落在双方英雄栏之间")
+		and (screen_max - screen_min).distance_to(Vector2(field_span.x, projected_depth) * fit_scale) < 0.01,
+		"竞技场居中并按整个视口取景")
 	_check(not stage.get_node("Sky").visible and not stage.get_node("Walls").visible,
 		"正式对战隐藏上方背景和城墙")
 	_check(left.get_child_count() == battle.team_sizes[0] and right.get_child_count() == battle.team_sizes[1],

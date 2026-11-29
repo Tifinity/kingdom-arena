@@ -108,17 +108,17 @@ text = "开始战斗"
 layout_mode = 1
 offset_left = 16.0
 offset_top = 76.0
-offset_right = 260.0
-offset_bottom = 524.0
+offset_right = 192.0
+offset_bottom = 408.0
 
 [node name="RedPanel" parent="UI/Root" instance=ExtResource("3")]
 layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -260.0
+offset_left = -192.0
 offset_top = 76.0
 offset_right = -16.0
-offset_bottom = 524.0
+offset_bottom = 408.0
 grow_horizontal = 0
 team = 1
 
@@ -483,6 +483,16 @@ text = "提示"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+
+[node name="DragHint" type="PanelContainer" parent="UI"]
+visible = false
+theme_type_variation = &"PixelInset"
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="UI/DragHint"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
 
 [node name="SaveMatchDialog" type="FileDialog" parent="."]
 title = "保存对阵"

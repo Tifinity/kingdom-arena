@@ -28,8 +28,8 @@ const BASE_SIZE := Vector2(1600.0, 900.0)
 const TRAINING_FIELD_MIN := Vector2(190.0, 430.0)
 const TRAINING_FIELD_MAX := Vector2(1410.0, 860.0)
 const FIELD_CENTER := (TRAINING_FIELD_MIN + TRAINING_FIELD_MAX) * 0.5
-# 相机保持原倍率，横向留出边距，新增面积主要分配到纵深。
-const ARENA_FIELD_SCALE := Vector2(1.17, 2.0 / 1.17)
+# 正式竞技场按训练场宽度和纵深的比例设置布阵与交战边界。
+const ARENA_FIELD_SCALE := Vector2(1.30, 3.80)
 const ARENA_FIELD_HALF_SPAN := (TRAINING_FIELD_MAX - TRAINING_FIELD_MIN) * ARENA_FIELD_SCALE * 0.5
 const BASE_FIELD_MIN := FIELD_CENTER - ARENA_FIELD_HALF_SPAN
 const BASE_FIELD_MAX := FIELD_CENTER + ARENA_FIELD_HALF_SPAN
@@ -189,11 +189,6 @@ func _refresh_layout() -> void:
 	for unit in units:
 		if is_instance_valid(unit):
 			unit.update_arena_projection(ground_presentation.scale.y / ground_presentation.scale.x)
-
-
-func set_deployment_view_offset(pixels: float) -> void:
-	stage.set_vertical_offset(pixels)
-	ground_presentation.transform = stage.ground_transform
 
 
 func _formation_position(team: int, slot: int) -> Vector2:
