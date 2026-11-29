@@ -4,9 +4,9 @@
 
 [node name="LineupSlot" type="Button"]
 theme_type_variation = &"PixelCard"
-custom_minimum_size = Vector2(0, 60)
-offset_right = 290.0
-offset_bottom = 96.0
+custom_minimum_size = Vector2(0, 46)
+offset_right = 144.0
+offset_bottom = 46.0
 focus_mode = 0
 script = ExtResource("1")
 
@@ -23,112 +23,35 @@ theme_override_constants/margin_top = 4
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 4
 
-[node name="HBox" type="HBoxContainer" parent="Margin"]
+[node name="Filled" type="HBoxContainer" parent="Margin"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="IndexLabel" type="Label" parent="Margin/HBox"]
-custom_minimum_size = Vector2(20, 0)
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.396, 0.478, 0.576, 1)
-theme_override_font_sizes/font_size = 12
-text = "01"
-vertical_alignment = 1
-
-[node name="Filled" type="HBoxContainer" parent="Margin/HBox"]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="PortraitFrame" type="PanelContainer" parent="Margin/HBox/Filled"]
-theme_type_variation = &"PixelInset"
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Portrait" type="TextureRect" parent="Margin/HBox/Filled/PortraitFrame"]
+[node name="Portrait" type="TextureRect" parent="Margin/Filled"]
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 mouse_filter = 2
 texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Info" type="VBoxContainer" parent="Margin/HBox/Filled"]
+[node name="Name" type="Label" parent="Margin/Filled"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 1
-
-[node name="Name" type="Label" parent="Margin/HBox/Filled/Info"]
-layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.922, 0.941, 0.965, 1)
-theme_override_font_sizes/font_size = 16
-text = "士兵"
+theme_override_font_sizes/font_size = 14
+text_overrun_behavior = 3
 
-[node name="Meta" type="Label" parent="Margin/HBox/Filled/Info"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.592, 0.678, 0.776, 1)
-theme_override_font_sizes/font_size = 12
-text = "人类 · 战士"
-
-[node name="Stats" type="Label" parent="Margin/HBox/Filled/Info"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.545, 0.639, 0.741, 1)
-theme_override_font_sizes/font_size = 12
-text = "生命 640 · 攻击 56"
-
-[node name="EmptyState" type="HBoxContainer" parent="Margin/HBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="Plus" type="Label" parent="Margin/HBox/EmptyState"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.318, 0.392, 0.478, 1)
-theme_override_font_sizes/font_size = 24
-text = "+"
-vertical_alignment = 1
-
-[node name="Texts" type="VBoxContainer" parent="Margin/HBox/EmptyState"]
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 1
-
-[node name="EmptyTitle" type="Label" parent="Margin/HBox/EmptyState/Texts"]
+[node name="EmptyState" type="Label" parent="Margin"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.494, 0.573, 0.663, 1)
 theme_override_font_sizes/font_size = 12
 text = "拖入英雄"
-
-[node name="RemoveButton" type="Button" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -28.0
-offset_top = 4.0
-offset_right = -6.0
-offset_bottom = 26.0
-grow_horizontal = 0
-focus_mode = 0
-theme_override_colors/font_color = Color(0.706, 0.592, 0.494, 1)
-theme_override_colors/font_hover_color = Color(1, 0.51, 0.549, 1)
-theme_override_font_sizes/font_size = 12
-text = "×"
+horizontal_alignment = 1
 
 [node name="DropHighlight" type="Panel" parent="."]
 theme_type_variation = &"PixelSelection"

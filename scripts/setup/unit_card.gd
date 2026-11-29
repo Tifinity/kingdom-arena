@@ -30,7 +30,9 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	var preview: HeroDragPreview = DRAG_PREVIEW.instantiate()
 	preview.setup(definition)
 	set_drag_preview(preview)
-	return HeroDragData.from_hero(definition.unit_id)
+	var payload := HeroDragData.from_hero(definition.unit_id)
+	payload.card_preview = preview
+	return payload
 
 
 func setup(p_definition: UnitDefinition) -> void:

@@ -8,8 +8,6 @@ const CARD_SCENE := preload("res://scenes/setup/unit_card.tscn")
 const DRAWER_HEIGHT := 291.0
 const DRAWER_CLOSED_TOP := -60.0
 const COMPACT_DRAWER_HEIGHT := 218.0
-const OPEN_VIEW_OFFSET := 154.0
-const LINEUP_OPEN_TOP := 76.0
 
 var selected_definition: UnitDefinition
 var cards: Array[UnitCard] = []
@@ -60,8 +58,6 @@ var _toast_tween: Tween
 var _drawer_tween: Tween
 var _drawer_open := true
 var _drawer_height := DRAWER_HEIGHT
-var _camera_tween: Tween
-var _camera_offset := 0.0
 
 
 func _ready() -> void:
@@ -106,7 +102,6 @@ func _ready() -> void:
 	_apply_ui_layout(editor.compact)
 	_build_roster()
 	_refresh_panels()
-	editor.resized.connect(_layout_lineup_panels)
 	roster_scroll.resized.connect(_update_roster_columns)
 	call_deferred("_update_roster_columns")
 	if BattleTransition.is_loading():
@@ -261,12 +256,10 @@ func _toggle_drawer() -> void:
 	drawer_toggle.text = "收起英雄名册  ▾" if _drawer_open else "展开英雄名册  ▴"
 	if _drawer_tween != null and _drawer_tween.is_valid():
 		_drawer_tween.kill()
-	if _camera_tween != null and _camera_tween.is_valid():
-		_camera_tween.kill()
 	drawer_panel.show()
 	var target := _drawer_target_top()
 	_drawer_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_drawer_tween.tween_method(_animate_drawer_top, drawer.offset_top, target, 0.22)
+	_drawer_tween.tween_method(_set_drawer_top, drawer.offset_top, target, 0.22)
 	if not _drawer_open:
 		_drawer_tween.tween_callback(drawer_panel.hide)
 
@@ -284,8 +277,6 @@ func _apply_ui_layout(compact: bool) -> void:
 	red_panel.set_compact(compact)
 	drawer_panel.visible = _drawer_open
 	_set_drawer_top(_drawer_target_top())
-	if battle.deploying:
-		_set_camera_offset(_drawer_view_offset())
 
 
 func _set_drawer_top(top: float) -> void:
@@ -293,37 +284,11 @@ func _set_drawer_top(top: float) -> void:
 	drawer.offset_bottom = top + _drawer_height
 
 
-func _animate_drawer_top(top: float) -> void:
-	_set_drawer_top(top)
-	_set_camera_offset(_drawer_view_offset())
-
-
-func _drawer_view_offset() -> float:
-	return clampf((DRAWER_CLOSED_TOP - drawer.offset_top) / _drawer_height, 0.0, 1.0) * OPEN_VIEW_OFFSET
-
-
-func _set_camera_offset(pixels: float) -> void:
-	_camera_offset = pixels
-	battle.set_deployment_view_offset(pixels)
-	_layout_lineup_panels()
-
-
-func _layout_lineup_panels() -> void:
-	var extra_height := maxf(0.0, editor.size.y - Battle.BASE_SIZE.y / editor.scale.y)
-	var lineup_top := LINEUP_OPEN_TOP + extra_height * 0.5 + (OPEN_VIEW_OFFSET - _camera_offset) / editor.scale.y
-	blue_panel.position.y = lineup_top
-	red_panel.position.y = lineup_top
-
-
 func _on_deployment_changed(active: bool) -> void:
 	if _drawer_tween != null and _drawer_tween.is_valid():
 		_drawer_tween.kill()
 		_set_drawer_top(_drawer_target_top())
 		drawer_panel.visible = _drawer_open
-	if _camera_tween != null and _camera_tween.is_valid():
-		_camera_tween.kill()
-	_camera_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_camera_tween.tween_method(_set_camera_offset, _camera_offset, _drawer_view_offset() if active else 0.0, 0.22)
 	editor.visible = active
 	field.visible = active
 	close_details()

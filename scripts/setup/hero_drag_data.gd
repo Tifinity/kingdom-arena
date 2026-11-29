@@ -11,6 +11,15 @@ var unit_id: StringName
 var source_team := -1
 var source_slot := -1
 var ground_offset := Vector2.ZERO
+var card_preview: Control
+
+
+func is_from_slot(team: int, slot: int) -> bool:
+	return kind == Kind.SLOT and source_team == team and source_slot == slot
+
+
+func has_current_source() -> bool:
+	return kind == Kind.HERO or (source_team in [0, 1] and GameState.get_slot(source_team, source_slot) == unit_id)
 
 
 static func from_hero(hero_id: StringName) -> HeroDragData:

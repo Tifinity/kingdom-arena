@@ -90,7 +90,7 @@ func _apply_ui_layout(compact: bool) -> void:
 	hint_label.offset_right = -516.0 if compact else 340.0
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if compact else HORIZONTAL_ALIGNMENT_CENTER
 	inspector.offset_top = 88.0 if compact else 128.0
-	var outside_edge := 194.0 if compact else 246.0
+	var outside_edge := 180.0 if compact else 218.0
 	roster_columns[0].offset_right = outside_edge
 	roster_columns[1].offset_left = -outside_edge
 	for roster in roster_columns:
