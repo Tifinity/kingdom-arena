@@ -31,7 +31,7 @@ func frame_field(view_size: Vector2, field_min: Vector2, field_max: Vector2, tra
 	camera.rotation.x = -TRAINING_PITCH if training_mode else -PITCH
 	var projected_span := Vector2(span.x, span.y * absf(camera.basis.y.z))
 	var fit_scale := maxf(projected_span.x / view_size.x, projected_span.y / view_size.y)
-	camera.size = view_size.y if training_mode else view_size.y * maxf(1.0, fit_scale)
+	camera.size = view_size.y * maxf(1.0, fit_scale)
 	var screen_offset := view_size.y * 0.16 if training_mode else 0.0
 	camera.position = ground_to_world(center) + camera.basis.z * CAMERA_DISTANCE + camera.basis.y * screen_offset
 	_sync_ground_projection()

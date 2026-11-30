@@ -1,6 +1,6 @@
 extends Node
 
-## 跨场景的比赛配置：布阵界面写入，战斗场景读取。
+## 在主菜单与普通竞技场之间保留布阵草稿。
 ## 每个队伍固定 5 个槽位，空槽用 null 表示。自定义站位使用设计分辨率下的地面坐标。
 
 enum BattleMode { ELIMINATION, SIEGE }
@@ -10,7 +10,6 @@ const TEAM_SIZE := 5
 const BATTLE_TIME_LIMIT_SECONDS := 300
 const TEAM_SHORT_NAMES := ["蓝方", "红方"]
 const TEAM_COLORS := [Color("#82bdcf"), Color("#e98878")]
-const TEAM_COLORS_DIM := [Color("#415d78"), Color("#81464f")]
 
 const TEAM_PRESETS := [
 	{"name": "晨曦王庭", "units": [&"soldier", &"knight", &"knight_templar", &"armored_axeman", &"lancer"]},
@@ -20,7 +19,6 @@ const TEAM_PRESETS := [
 
 var battle_mode := BattleMode.ELIMINATION
 var lineups: Array = []
-var last_result: Dictionary = {}
 var _selected_presets: Array[int] = [0, 1]
 ## 每一边各自保留切换前编辑过的阵容。
 var _lineup_drafts: Array[Dictionary] = [{}, {}]
@@ -120,14 +118,6 @@ func first_empty_slot(team: int) -> int:
 	return -1
 
 
-func add_unit(team: int, unit_id: StringName) -> int:
-	var slot := first_empty_slot(team)
-	if slot < 0 or not UnitCatalog.has_definition(unit_id):
-		return -1
-	lineups[team][slot] = unit_id
-	return slot
-
-
 func remove_slot(team: int, slot: int) -> void:
 	set_slot(team, slot, null)
 
@@ -143,17 +133,6 @@ func unit_count(team: int) -> int:
 
 func lineup_ready() -> bool:
 	return unit_count(0) > 0 and unit_count(1) > 0
-
-
-func lineup_power(team: int) -> int:
-	var total := 0
-	for unit_id in lineups[team]:
-		if unit_id == null:
-			continue
-		var definition: UnitDefinition = UnitCatalog.get_definition(unit_id)
-		if definition != null:
-			total += definition.power_rating()
-	return total
 
 
 func team_name(team: int) -> String:

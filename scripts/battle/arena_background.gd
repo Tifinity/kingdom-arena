@@ -1,7 +1,7 @@
 class_name ArenaBackground
 extends Node2D
 
-## 用 400 × 225 个美术像素画出王城。每个像素在设计视口中占 4 × 4。
+## 用 400 × 225 个美术像素画出试炼场的天空与远处王城。
 const SIZE := Vector2(400, 225)
 const NIGHT := Color("#171b2a")
 const SKY := Color("#242a40")
@@ -12,10 +12,6 @@ const MORTAR := Color("#1c2031")
 const EDGE := Color("#494a5d")
 const BRASS := Color("#b08352")
 const GOLD := Color("#e5bf79")
-const BLUE := Color("#466a83")
-const RED := Color("#884848")
-
-@export var distant_only := false
 
 
 func _ready() -> void:
@@ -78,31 +74,6 @@ func _draw() -> void:
 	_arch(187, 92, 26, 44)
 	for x in [153, 239]:
 		_banner(x, 83, 10, 26, Color("#68434d"))
-
-	if distant_only:
-		return
-
-	_wall(0, 122, 400, 103, SHADE)
-	_rect(0, 122, 400, 2, EDGE)
-	_rect(0, 130, 400, 1, BRASS.darkened(0.40))
-	for x in range(4, 400, 29):
-		_arch(x, 136, 17, 33)
-		_rect(x + 22, 149, 2, 6, BRASS)
-		_rect(x + 21, 146, 4, 4, Color("#855149"))
-		_rect(x + 22, 145, 2, 3, GOLD)
-
-	_rect(0, 171, 400, 54, Color("#262b3c"))
-	for row in 9:
-		var y := 173 + row * 6
-		var shift := 11 if row % 2 == 0 else 0
-		for x in range(-24 + shift, 400, 22):
-			var stone := Color("#33374a").darkened(0.055 * rng.randi_range(0, 3))
-			_rect(x + 1, y, 21, 5, stone)
-			_rect(x + 2, y, 19, 1, stone.lightened(0.065))
-	_banner(20, 115, 19, 52, BLUE)
-	_banner(361, 115, 19, 52, RED)
-	_rect(0, 220, 400, 5, MORTAR)
-	_rect(0, 220, 400, 1, Color("#414257"))
 
 
 func _tower(x: int, y: int, width: int, height: int) -> void:

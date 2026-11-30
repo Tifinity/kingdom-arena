@@ -4,7 +4,7 @@
 
 弓箭手普攻维持原状；三项主动技能依次为「减速箭」（`attack_01`，CD6，单体 0.5 AD，命中后移速 ×0.4 持续 2 秒）、「箭雨」（`attack_01`，CD12，选择 510px 内覆盖敌人最多的地点，140px 圆形范围内造成 1.5 AD）和「贯穿箭」（`attack_02`，CD14、满蓝，360px 长、40px 宽的直线范围内造成 1.5 AD）。「狙击」被动由 `resources/passives/archer_sniper.tres` 配置：结算伤害时，若弓箭手与受击目标的中心距离至少 300px，则该次伤害在护甲和护盾计算前提高 10%；普攻、技能及由弓箭手施加的持续伤害都适用。
 
-箭雨的视觉场景为 `scenes/fx/archer_arrow_rain.tscn`，使用 pixelfx 的 `bows/arrow-rain-perspective`（Arrow rain 2.5D）序列帧。`resources/actions/archer_arrow_rain.tres` 在动画第 6 帧生成视觉效果、第 13 帧结算一次范围伤害；视觉效果的 `radius = 140` 决定贴图缩放，缺失时场景脚本回退为原始尺寸。视觉与伤害共用施法时选定的敌群落点，特效本身不重复造成伤害。
+箭雨的视觉场景为 `scenes/fx/archer_arrow_rain.tscn`，使用 pixelfx 的 `bows/arrow-rain-volley` 双层序列帧。`resources/actions/archer_arrow_rain.tres` 在动画第 6 帧生成视觉效果、第 13 帧结算一次范围伤害。视觉层按伤害效果的半径缩放，与伤害共用施法时选定的敌群落点。
 
 圣殿骑士「圣光斩」在 `attack_02` 的结算帧挥出一道金色剑气，造成 1.3 AD 扇形伤害（CD7）。
 「圣光连斩」在 `attack_03` 的第 3、6 帧先后挥出上挑、下劈两道剑气，第二斩在 190px、半角 55° 的扇形内结算 1.5 AD（CD12、0 蓝）。

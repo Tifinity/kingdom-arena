@@ -1,0 +1,216 @@
+{
+	"godot_version": "4.6.2-stable (official) (71f334935c000924d403448e698df4441130df18)",
+	"lineups": [
+		[
+			"soldier",
+			"knight",
+			"knight_templar",
+			"armored_axeman",
+			"lancer"
+		],
+		[
+			"elite_orc",
+			"armored_orc",
+			"orc_rider",
+			"werewolf",
+			"werebear"
+		]
+	],
+	"mode": "siege",
+	"physics_ticks_per_second": 60,
+	"positions": [
+		[
+			[
+				322.3571472167969,
+				511.4735412597656
+			],
+			[
+				295.3537292480469,
+				934.4622802734375
+			],
+			[
+				501.3083801269531,
+				657.88720703125
+			],
+			[
+				496.60455322265625,
+				831.6414794921875
+			],
+			[
+				354.2369689941406,
+				730.412109375
+			]
+		],
+		[
+			[
+				1205.61474609375,
+				943.21337890625
+			],
+			[
+				1099.2545166015625,
+				591.5641479492188
+			],
+			[
+				1035.66748046875,
+				724.12890625
+			],
+			null,
+			[
+				1104.52099609375,
+				842.6332397460938
+			]
+		]
+	],
+	"presets": [
+		0,
+		1
+	],
+	"project_revision": "c0e22af5af9bbea2438019c59dcca4ce08b1a84a5afb94ace158b73c4c2c2e93",
+	"schema": 1,
+	"seed": 389476124,
+	"stat_overrides": {
+		"archer": {
+			"armor": 0.02,
+			"attack_damage": 11.0,
+			"attack_range": 600.0,
+			"attack_speed": 1.0,
+			"mana_regen": 8.0,
+			"max_hp": 90.0,
+			"max_mana": 100.0,
+			"move_speed": 120.0,
+			"starting_mana": 0.0
+		},
+		"armored_axeman": {
+			"armor": 0.15,
+			"attack_damage": 18.0,
+			"attack_range": 85.0,
+			"attack_speed": 0.3,
+			"mana_regen": 8.0,
+			"max_hp": 140.0,
+			"max_mana": 100.0,
+			"move_speed": 70.0,
+			"starting_mana": 0.0
+		},
+		"armored_orc": {
+			"armor": 0.2,
+			"attack_damage": 12.0,
+			"attack_range": 85.0,
+			"attack_speed": 0.3,
+			"mana_regen": 8.0,
+			"max_hp": 180.0,
+			"max_mana": 100.0,
+			"move_speed": 75.0,
+			"starting_mana": 0.0
+		},
+		"elite_orc": {
+			"armor": 0.1,
+			"attack_damage": 15.0,
+			"attack_range": 85.0,
+			"attack_speed": 0.4,
+			"mana_regen": 8.0,
+			"max_hp": 150.0,
+			"max_mana": 100.0,
+			"move_speed": 90.0,
+			"starting_mana": 0.0
+		},
+		"knight": {
+			"armor": 0.1,
+			"attack_damage": 12.0,
+			"attack_range": 70.0,
+			"attack_speed": 0.5,
+			"mana_regen": 8.0,
+			"max_hp": 150.0,
+			"max_mana": 100.0,
+			"move_speed": 140.0,
+			"starting_mana": 0.0
+		},
+		"knight_templar": {
+			"armor": 0.18,
+			"attack_damage": 10.0,
+			"attack_range": 90.0,
+			"attack_speed": 0.3,
+			"mana_regen": 8.0,
+			"max_hp": 200.0,
+			"max_mana": 100.0,
+			"move_speed": 80.0,
+			"starting_mana": 0.0
+		},
+		"lancer": {
+			"armor": 0.07,
+			"attack_damage": 14.0,
+			"attack_range": 100.0,
+			"attack_speed": 0.4,
+			"mana_regen": 8.0,
+			"max_hp": 150.0,
+			"max_mana": 100.0,
+			"move_speed": 180.0,
+			"starting_mana": 0.0
+		},
+		"necromancer": {
+			"armor": 0.02,
+			"attack_damage": 12.0,
+			"attack_range": 100.0,
+			"attack_speed": 0.8500000000000001,
+			"mana_regen": 8.0,
+			"max_hp": 90.0,
+			"max_mana": 100.0,
+			"move_speed": 100.0,
+			"starting_mana": 0.0
+		},
+		"orc": {
+			"armor": 0.08,
+			"attack_damage": 12.0,
+			"attack_range": 60.0,
+			"attack_speed": 0.8500000000000001,
+			"mana_regen": 8.0,
+			"max_hp": 150.0,
+			"max_mana": 100.0,
+			"move_speed": 120.0,
+			"starting_mana": 0.0
+		},
+		"orc_rider": {
+			"armor": 0.21,
+			"attack_damage": 11.0,
+			"attack_range": 150.0,
+			"attack_speed": 0.3,
+			"mana_regen": 8.0,
+			"max_hp": 200.0,
+			"max_mana": 100.0,
+			"move_speed": 125.0,
+			"starting_mana": 0.0
+		},
+		"soldier": {
+			"armor": 0.06,
+			"attack_damage": 11.0,
+			"attack_range": 75.0,
+			"attack_speed": 0.5,
+			"mana_regen": 8.0,
+			"max_hp": 130.0,
+			"max_mana": 100.0,
+			"move_speed": 100.0,
+			"starting_mana": 0.0
+		},
+		"swordsman": {
+			"armor": 0.05,
+			"attack_damage": 15.0,
+			"attack_range": 70.0,
+			"attack_speed": 0.8,
+			"mana_regen": 8.0,
+			"max_hp": 120.0,
+			"max_mana": 100.0,
+			"move_speed": 140.0,
+			"starting_mana": 50.0
+		},
+		"werebear": {
+			"armor": 0.16,
+			"attack_damage": 15.0,
+			"attack_range": 95.0,
+			"attack_speed": 0.4,
+			"mana_regen": 8.0,
+			"max_hp": 190.0,
+			"max_mana": 100.0,
+			"move_speed": 80.0,
+			"starting_mana": 0.0
+		}
+	}
+}

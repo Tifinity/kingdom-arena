@@ -1,11 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene format=3 uid="uid://bxtlfcqhcj10k"]
 
-[ext_resource type="Script" path="res://scripts/battle/arena_stage_3d.gd" id="1"]
-[ext_resource type="Shader" path="res://shaders/arena_floor.gdshader" id="2"]
-
+[ext_resource type="Script" uid="uid://ciucl5ot0x0nl" path="res://scripts/battle/arena_stage_3d.gd" id="1"]
+[ext_resource type="Shader" uid="uid://b85arv6s4hjex" path="res://shaders/arena_floor.gdshader" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/battle/arena_background.tscn" id="3"]
-
-[ext_resource type="Shader" path="res://shaders/arena_wall.gdshader" id="4"]
+[ext_resource type="Shader" uid="uid://cygmimg0t7faq" path="res://shaders/arena_wall.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://assets/arena/arena_ground.png" id="5"]
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
@@ -14,68 +13,81 @@ ambient_light_source = 2
 ambient_light_color = Color(0.58, 0.66, 0.85, 1)
 ambient_light_energy = 0.55
 
-[sub_resource type="PlaneMesh" id="Plane_floor"]
-size = Vector2(1, 1)
-
 [sub_resource type="ShaderMaterial" id="Material_floor"]
 resource_local_to_scene = true
 render_priority = -100
 shader = ExtResource("2")
+shader_parameter/field_min = Vector2(7, -172)
+shader_parameter/field_max = Vector2(1593, 1462)
+shader_parameter/training_mode = false
+shader_parameter/arena_ground = ExtResource("5")
+
+[sub_resource type="PlaneMesh" id="Plane_floor"]
+size = Vector2(1, 1)
 
 [sub_resource type="ShaderMaterial" id="Material_stone"]
+render_priority = 0
 shader = ExtResource("4")
 
 [sub_resource type="BoxMesh" id="Mesh_stone"]
 material = SubResource("Material_stone")
 
-[node name="ArenaStage3D" type="Node3D"]
+[node name="ArenaStage3D" type="Node3D" unique_id=572003460]
 script = ExtResource("1")
 
-[node name="Moonlight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-60, -32, 0)
+[node name="Moonlight" type="DirectionalLight3D" parent="." unique_id=1428970757]
+transform = Transform3D(0.8480481, 0.45892358, -0.2649596, 0, 0.49999997, 0.86602545, 0.52991927, -0.7344312, 0.42402402, 0, 0, 0)
 light_color = Color(0.78, 0.87, 1, 1)
 light_energy = 0.75
 
-[node name="Camera3D" type="Camera3D" parent="."]
-projection = 1
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1575249350]
+transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 800, 1225, 2766.7622)
 environment = SubResource("Environment_arena")
+projection = 1
 current = true
 size = 900.0
 near = 10.0
 far = 7000.0
 
-[node name="SkyViewport" type="SubViewport" parent="."]
+[node name="SkyViewport" type="SubViewport" parent="." unique_id=1112044032]
 disable_3d = true
 size = Vector2i(1600, 900)
+render_target_update_mode = 0
 
-[node name="Backdrop" parent="SkyViewport" instance=ExtResource("3")]
-distant_only = true
+[node name="Backdrop" parent="SkyViewport" unique_id=1301129754 instance=ExtResource("3")]
 
-[node name="Sky" type="Sprite3D" parent="."]
-transparent = false
-texture_filter = 0
+[node name="Sky" type="Sprite3D" parent="." unique_id=520717106]
+visible = false
 cast_shadow = 0
 pixel_size = 1.0
+transparent = false
+texture_filter = 0
 
-[node name="Floor" type="MeshInstance3D" parent="."]
-mesh = SubResource("Plane_floor")
+[node name="Floor" type="MeshInstance3D" parent="." unique_id=996254030]
+transform = Transform3D(1900, 0, 0, 0, 1, 0, 0, 0, 3000, 800, -1, 645)
 material_override = SubResource("Material_floor")
 cast_shadow = 0
+mesh = SubResource("Plane_floor")
 
-[node name="Walls" type="Node3D" parent="."]
+[node name="Walls" type="Node3D" parent="." unique_id=236712349]
+visible = false
 
-[node name="BackWall" type="MeshInstance3D" parent="Walls"]
+[node name="BackWall" type="MeshInstance3D" parent="Walls" unique_id=160733680]
+transform = Transform3D(1580, 0, 0, 0, 114, 0, 0, 0, 76, 800, 57, 306)
 mesh = SubResource("Mesh_stone")
 
-[node name="Step" type="MeshInstance3D" parent="Walls"]
+[node name="Step" type="MeshInstance3D" parent="Walls" unique_id=1365478465]
+transform = Transform3D(1580, 0, 0, 0, 46, 0, 0, 0, 42, 800, 23, 356)
 mesh = SubResource("Mesh_stone")
 
-[node name="LeftTower" type="MeshInstance3D" parent="Walls"]
+[node name="LeftTower" type="MeshInstance3D" parent="Walls" unique_id=932641335]
+transform = Transform3D(90, 0, 0, 0, 218, 0, 0, 0, 104, 66, 109, 302)
 mesh = SubResource("Mesh_stone")
 
-[node name="RightTower" type="MeshInstance3D" parent="Walls"]
+[node name="RightTower" type="MeshInstance3D" parent="Walls" unique_id=1033697062]
+transform = Transform3D(90, 0, 0, 0, 218, 0, 0, 0, 104, 1534, 109, 302)
 mesh = SubResource("Mesh_stone")
 
-[node name="Actors" type="Node3D" parent="."]
+[node name="Actors" type="Node3D" parent="." unique_id=371484183]
 
-[node name="Projectiles" type="Node3D" parent="."]
+[node name="Projectiles" type="Node3D" parent="." unique_id=984093575]

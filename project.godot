@@ -37,6 +37,10 @@ window/size/mode=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/battle_export/plugin.cfg")
+
 [gui]
 
 theme/custom="res://resources/theme/arena_theme.tres"
@@ -68,6 +72,7 @@ range_toggle={
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.09, 0.083, 0.14, 1)

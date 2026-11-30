@@ -29,10 +29,10 @@ func _ready() -> void:
 		var slot: LineupSlot = slots_box.get_node("Slot%d" % (index + 1))
 		slots.append(slot)
 		slot.configure(team, index)
-		slot.slot_pressed.connect(_on_slot_pressed)
-		slot.remove_requested.connect(_on_remove_requested)
-		slot.hero_dropped.connect(_on_slot_hero_dropped)
-		slot.slot_dropped.connect(_on_slot_slot_dropped)
+		slot.slot_pressed.connect(slot_pressed.emit)
+		slot.remove_requested.connect(remove_requested.emit)
+		slot.hero_dropped.connect(hero_dropped.emit)
+		slot.slot_dropped.connect(slot_dropped.emit)
 	refresh()
 
 
@@ -76,19 +76,3 @@ func _on_restore_preset() -> void:
 	GameState.restore_team_preset(team)
 	refresh()
 	preset_changed.emit()
-
-
-func _on_slot_pressed(slot_team: int, slot_index: int) -> void:
-	slot_pressed.emit(slot_team, slot_index)
-
-
-func _on_remove_requested(slot_team: int, slot_index: int) -> void:
-	remove_requested.emit(slot_team, slot_index)
-
-
-func _on_slot_hero_dropped(slot_team: int, slot_index: int, unit_id: StringName) -> void:
-	hero_dropped.emit(slot_team, slot_index, unit_id)
-
-
-func _on_slot_slot_dropped(source_team: int, source_slot: int, target_team: int, target_slot: int) -> void:
-	slot_dropped.emit(source_team, source_slot, target_team, target_slot)

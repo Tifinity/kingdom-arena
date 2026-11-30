@@ -107,10 +107,6 @@ func is_offensive() -> bool:
 	return category == Category.BASIC or category == Category.SKILL
 
 
-func is_enemy_targeted() -> bool:
-	return target_mode == TargetMode.ENEMY
-
-
 func detail_text(attack_damage: float = -1.0) -> String:
 	var parts: Array[String] = []
 	var damage_counts: Dictionary = {}

@@ -24,6 +24,8 @@ position = Vector2(1423.7, 795)
 
 [node name="GroundPresentation" type="CanvasLayer" parent="."]
 layer = 1
+offset = Vector2(0, 127.5)
+scale = Vector2(1, 0.5)
 
 [node name="UnitsRoot" type="Node2D" parent="GroundPresentation"]
 y_sort_enabled = true

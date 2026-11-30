@@ -11,6 +11,7 @@ const COMPACT_DRAWER_HEIGHT := 218.0
 
 var selected_definition: UnitDefinition
 var cards: Array[UnitCard] = []
+var initial_match: BattleConfig
 
 @onready var field: Control = $UI/Field
 @onready var roster_grid: GridContainer = $UI/Root/Drawer/Panel/Split/Roster/RosterScroll/RosterGrid
@@ -60,29 +61,27 @@ var _drawer_open := true
 var _drawer_height := DRAWER_HEIGHT
 
 
+func _enter_tree() -> void:
+	var field_battle: Battle = $Battle
+	field_battle.initial_config = initial_match
+
+
 func _ready() -> void:
-	Engine.time_scale = 1.0
-	get_tree().paused = false
-	blue_panel.slot_pressed.connect(_on_slot_pressed)
-	blue_panel.remove_requested.connect(_on_remove_requested)
-	blue_panel.hero_dropped.connect(_on_hero_dropped)
-	blue_panel.slot_dropped.connect(_on_slot_dropped)
-	red_panel.slot_pressed.connect(_on_slot_pressed)
-	red_panel.remove_requested.connect(_on_remove_requested)
-	red_panel.hero_dropped.connect(_on_hero_dropped)
-	red_panel.slot_dropped.connect(_on_slot_dropped)
-	blue_panel.preset_changed.connect(_refresh_panels)
-	red_panel.preset_changed.connect(_refresh_panels)
+	for panel: LineupPanel in [blue_panel, red_panel]:
+		panel.slot_pressed.connect(_on_slot_pressed)
+		panel.remove_requested.connect(_on_remove_requested)
+		panel.hero_dropped.connect(_on_hero_dropped)
+		panel.slot_dropped.connect(_on_slot_dropped)
+		panel.preset_changed.connect(_refresh_panels)
 	battle.deployment_changed.connect(_on_deployment_changed)
+	battle.deployment_requested.connect(_restore_deployment)
 	drawer_toggle.pressed.connect(_toggle_drawer)
 	$UI/Root/Drawer/Panel/Split/DetailPanel/Margin/Details/Header/Close.pressed.connect(close_details)
 	random_button.pressed.connect(_on_random_pressed)
 	clear_button.pressed.connect(_on_clear_pressed)
-	mode_select.add_item("歼灭模式", GameState.BattleMode.ELIMINATION)
-	mode_select.add_item("攻坚模式", GameState.BattleMode.SIEGE)
 	mode_select.select(mode_select.get_item_index(GameState.battle_mode))
 	mode_select.item_selected.connect(_on_mode_selected)
-	_on_mode_selected(mode_select.selected)
+	_update_mode_tooltip()
 	$UI/Root/Header/HeaderRight/MenuButton.pressed.connect(_go_to_main_menu)
 	save_match_button.pressed.connect(_on_save_match_pressed)
 	save_match_dialog.file_selected.connect(_save_match)
@@ -101,12 +100,18 @@ func _ready() -> void:
 	editor.layout_changed.connect(_apply_ui_layout)
 	_apply_ui_layout(editor.compact)
 	_build_roster()
-	_refresh_panels()
+	FrontEndMusic.set_ambient(initial_match == null)
 	roster_scroll.resized.connect(_update_roster_columns)
 	call_deferred("_update_roster_columns")
-	if BattleTransition.is_loading():
-		await BattleTransition.finished
-		_on_start_pressed()
+
+
+func _exit_tree() -> void:
+	FrontEndMusic.set_ambient(false)
+
+
+func start_initial_match() -> void:
+	if initial_match != null:
+		battle.start_deployed_battle(initial_match)
 
 
 func _build_roster() -> void:
@@ -190,7 +195,7 @@ func _deploy_hero(team: int, slot: int, unit_id: StringName, point: Variant = nu
 	if not GameState.set_slot(team, slot, unit_id):
 		return
 	if point != null:
-		battle.set_deployment_position(team, slot, point)
+		GameState.set_deployment_position(team, slot, point, Battle.default_formation_position(team, slot))
 	_refresh_panels()
 	if previous == null:
 		_toast("已部署 %s → %s 第 %d 位" % [
@@ -201,7 +206,7 @@ func _deploy_hero(team: int, slot: int, unit_id: StringName, point: Variant = nu
 
 
 func move_deployed_unit(team: int, slot: int, point: Vector2) -> void:
-	battle.set_deployment_position(team, slot, point)
+	GameState.set_deployment_position(team, slot, point, Battle.default_formation_position(team, slot))
 	_refresh_panels()
 
 
@@ -285,6 +290,7 @@ func _set_drawer_top(top: float) -> void:
 
 
 func _on_deployment_changed(active: bool) -> void:
+	FrontEndMusic.set_ambient(active)
 	if _drawer_tween != null and _drawer_tween.is_valid():
 		_drawer_tween.kill()
 		_set_drawer_top(_drawer_target_top())
@@ -294,12 +300,20 @@ func _on_deployment_changed(active: bool) -> void:
 	close_details()
 	toast_box.hide()
 	if active:
-		_refresh_panels()
+		blue_panel.refresh()
+		red_panel.refresh()
+
+
+func _restore_deployment() -> void:
+	initial_match = null
+	mode_select.select(mode_select.get_item_index(GameState.battle_mode))
+	_update_mode_tooltip()
+	battle.enter_deployment(BattleConfig.from_draft())
 
 
 func _refresh_panels() -> void:
 	var previous := battle.selected_unit
-	battle.refresh_deployment()
+	battle.refresh_deployment(BattleConfig.from_draft())
 	if previous != null and battle.selected_unit == null:
 		close_details()
 	blue_panel.refresh()
@@ -330,20 +344,21 @@ func _go_to_main_menu() -> void:
 
 func _on_mode_selected(index: int) -> void:
 	GameState.battle_mode = mode_select.get_item_id(index) as GameState.BattleMode
+	_update_mode_tooltip()
+	battle.refresh_deployment(BattleConfig.from_draft())
+
+
+func _update_mode_tooltip() -> void:
 	mode_select.tooltip_text = "摧毁敌方主基地。英雄阵亡后会复活。" if GameState.battle_mode == GameState.BattleMode.SIEGE else "歼灭敌方所有作战单位。"
-	battle.refresh_deployment()
 
 
 func _on_start_pressed() -> void:
-	if not GameState.lineup_ready():
-		_toast("双方至少各部署 1 名英雄")
-		return
-	battle.start_deployed_battle()
+	if _require_lineup():
+		battle.start_deployed_battle(BattleConfig.from_draft())
 
 
 func _on_save_match_pressed() -> void:
-	if not GameState.lineup_ready():
-		_toast("双方至少各部署 1 名英雄")
+	if not _require_lineup():
 		return
 	save_match_dialog.current_file = "arena-match.json"
 	save_match_dialog.popup_centered_ratio(0.7)
@@ -356,11 +371,17 @@ func _save_match(path: String) -> void:
 
 
 func _on_export_video_pressed() -> void:
-	if not GameState.lineup_ready():
-		_toast("双方至少各部署 1 名英雄")
+	if not _require_lineup():
 		return
 	export_video_dialog.current_file = "arena-%s.mp4" % Time.get_datetime_string_from_system().replace(":", "-")
 	export_video_dialog.popup_centered_ratio(0.7)
+
+
+func _require_lineup() -> bool:
+	if GameState.lineup_ready():
+		return true
+	_toast("双方至少各部署 1 名英雄")
+	return false
 
 
 func _export_video(path: String) -> void:

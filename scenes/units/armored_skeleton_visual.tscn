@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://babl2snucqggk" path="res://scripts/battle/selection_ring.gd" id="2"]
 [ext_resource type="Script" uid="uid://bx24eitnuqwg2" path="res://scripts/battle/health_bar.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/units/unit_shadow.tscn" id="4"]
-[ext_resource type="SpriteFrames" uid="uid://cmn21j2evvfmf" path="res://resources/visuals/armored_skeleton_frames.tres" id="5"]
+[ext_resource type="SpriteFrames" uid="uid://cp81umtyt7mp6" path="res://resources/visuals/armored_skeleton_frames.tres" id="5"]
 
 [sub_resource type="CircleShape2D" id="hurt_shape"]
 radius = 31.5
