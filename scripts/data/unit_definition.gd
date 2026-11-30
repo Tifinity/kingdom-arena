@@ -124,11 +124,6 @@ func damage_per_second() -> float:
 	return attack_damage * attack_speed
 
 
-## 用于阵容面板的粗略战力值，只做展示，不参与战斗结算。
-func power_rating() -> int:
-	return int(round(max_hp * 0.2 + damage_per_second() * 8.0 + armor * 400.0))
-
-
 func is_ranged() -> bool:
 	return attack_kind == AttackKind.RANGED
 

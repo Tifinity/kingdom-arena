@@ -1,6 +1,6 @@
 # 异常状态系统
 
-> 状态表现图标目前使用 `assets/status/*.png` 占位，后续直接替换同名图片即可。
+> 状态图标由 `StatusDefinition.icon` 引用 `assets/status/pixel_status.png` 的图集区域。
 
 ## 分层
 
@@ -76,7 +76,7 @@ scripts/status/behaviors/control_behavior.gd
 scripts/status/behaviors/dot_behavior.gd
 scripts/status/behaviors/stat_modifier_behavior.gd
 resources/status/*.tres
-assets/status/*.png          # 占位图标
+assets/status/pixel_status.png  # 状态与属性徽记图集
 ```
 
 ## 战斗内表现

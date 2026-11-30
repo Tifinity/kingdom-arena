@@ -1,9 +1,19 @@
 class_name BattleHUD
 extends CanvasLayer
 
-## 战斗 HUD：双方总血量、倒计时、暂停/倍速、OODA 观察镜与结算面板。
+## 战斗 HUD：阵容与存活数、倒计时、暂停/倍速、OODA 观察镜与结算面板。
 
-var battle: Battle
+signal speed_requested
+signal pause_requested
+signal range_overlay_requested(visible: bool)
+signal deployment_requested
+signal rematch_requested
+signal unit_selection_requested(unit: Unit)
+signal field_selection_requested(point: Vector2)
+
+var _read_state: Callable
+var _replay := false
+var _team_names: Array[String] = []
 var selected_unit: Unit
 var _refresh_accum := 0.0
 var status_row: HFlowContainer
@@ -71,16 +81,16 @@ func _ready() -> void:
 	_apply_ui_layout(ui_root.compact)
 	blue_name.add_theme_color_override("font_color", GameState.team_color(0))
 	red_name.add_theme_color_override("font_color", GameState.team_color(1))
-	speed_button.pressed.connect(_on_speed_pressed)
-	pause_button.pressed.connect(_on_pause_pressed)
-	range_button.toggled.connect(_on_range_toggled)
-	exit_button.pressed.connect(_on_exit_pressed)
-	rematch_button.pressed.connect(_on_rematch_pressed)
-	back_button.pressed.connect(_on_back_pressed)
+	speed_button.pressed.connect(speed_requested.emit)
+	pause_button.pressed.connect(pause_requested.emit)
+	range_button.toggled.connect(range_overlay_requested.emit)
+	exit_button.pressed.connect(deployment_requested.emit)
+	rematch_button.pressed.connect(rematch_requested.emit)
+	back_button.pressed.connect(deployment_requested.emit)
 	$Root/Inspector/Margin/VBox/Header/Close.pressed.connect(_close_inspector)
 	_build_status_row()
 	_build_debug_panel()
-	refresh_controls()
+	set_paused(get_tree().paused)
 
 
 func _apply_ui_layout(compact: bool) -> void:
@@ -103,21 +113,17 @@ func _apply_ui_layout(compact: bool) -> void:
 		card.set_compact(compact)
 
 
-func bind(p_battle: Battle) -> void:
-	battle = p_battle
-	blue_name.text = battle.team_name(0)
-	red_name.text = battle.team_name(1)
-	speed_button.disabled = battle.replay_config != null
-	exit_button.disabled = battle.replay_config != null
-	rematch_button.disabled = battle.replay_config != null
-	back_button.disabled = battle.replay_config != null
-	refresh_controls()
+func configure(read_state: Callable, replay: bool) -> void:
+	_read_state = read_state
+	_replay = replay
+	speed_button.disabled = replay
+	exit_button.disabled = replay
+	rematch_button.disabled = replay
+	back_button.disabled = replay
 	_refresh()
 
 
 func set_roster(units: Array[Unit]) -> void:
-	blue_name.text = battle.team_name(0)
-	red_name.text = battle.team_name(1)
 	for unit in units:
 		if unit.is_main_base():
 			continue
@@ -148,31 +154,30 @@ func reset_round() -> void:
 	result_root.hide()
 	hide_countdown()
 	_refresh_accum = 0.0
-	refresh_controls()
 
 
 func _select_from_roster(card: BattleRosterCard) -> void:
 	if is_instance_valid(card.unit) and card.unit.alive:
-		battle.select_unit(null if selected_unit == card.unit else card.unit)
+		unit_selection_requested.emit(null if selected_unit == card.unit else card.unit)
 
 
 func _close_inspector() -> void:
-	battle.select_unit(null)
+	unit_selection_requested.emit(null)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if battle == null:
+	if not _read_state.is_valid():
 		return
 	# Battle 节点在暂停时会停止输入处理；由 HUD 转发暂停期间的点击选人。
 	if get_tree().paused and event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed:
-			battle._select_at(mouse.position)
+			field_selection_requested.emit(mouse.position)
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventKey:
 		var key := event as InputEventKey
-		if key.pressed and not key.echo and key.keycode == KEY_F2 and battle.replay_config == null:
+		if key.pressed and not key.echo and key.keycode == KEY_F2 and not _replay:
 			debug_panel.visible = not debug_panel.visible
 			if debug_panel.visible:
 				_sync_debug_panel()
@@ -183,25 +188,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause"):
-		battle.toggle_pause()
+		pause_requested.emit()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("speed_toggle"):
-		battle.toggle_speed()
+		speed_requested.emit()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("range_toggle"):
-		battle.toggle_range_overlay()
-		range_button.set_pressed_no_signal(battle.show_combat_ranges)
+		range_overlay_requested.emit(not range_button.button_pressed)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("restart"):
-		battle.restart_battle()
+		rematch_requested.emit()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
-		battle.back_to_setup()
+		deployment_requested.emit()
 		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
-	if battle == null:
+	if not _read_state.is_valid():
 		return
 	if selected_unit != null and not is_instance_valid(selected_unit):
 		set_selected_unit(null)
@@ -213,50 +217,47 @@ func _process(delta: float) -> void:
 
 
 func _refresh() -> void:
-	if battle == null:
+	if not _read_state.is_valid():
 		return
+	var state: BattleHUDState = _read_state.call()
+	_team_names = state.team_names
+	blue_name.text = _team_names[0]
+	red_name.text = _team_names[1]
 	for card in _roster_cards:
-		card.refresh(is_instance_valid(selected_unit) and card.unit == selected_unit, battle.respawn_remaining(card.team, card.slot))
+		var respawn := state.respawns[card.team][card.slot] if state.siege else 0.0
+		card.refresh(is_instance_valid(selected_unit) and card.unit == selected_unit, respawn)
 	for team in 2:
-		var base := battle.main_bases[team]
+		var health := state.base_health[team]
 		var label := base_labels[team]
-		label.visible = battle.is_siege() and (is_instance_valid(base) or battle.finished)
+		label.visible = state.siege and (health.y > 0 or state.finished)
 		if label.visible:
-			if is_instance_valid(base):
-				label.text = "主基地  %d / %d" % [ceili(base.hp), ceili(base.max_hp)]
+			if health.y > 0:
+				label.text = "主基地  %d / %d" % [health.x, health.y]
 			else:
 				label.text = "主基地  已摧毁"
-	timer_label.text = _format_time(battle.elapsed)
-	blue_alive.text = "%d/%d" % [battle.team_alive(0), battle.team_sizes[0]]
-	red_alive.text = "%d/%d" % [battle.team_alive(1), battle.team_sizes[1]]
+	timer_label.text = _format_time(state.elapsed)
+	blue_alive.text = "%d/%d" % [state.team_alive[0], state.team_sizes[0]]
+	red_alive.text = "%d/%d" % [state.team_alive[1], state.team_sizes[1]]
 	if get_tree().paused:
 		phase_label.text = "已暂停"
-	elif battle.finished:
+	elif state.finished:
 		phase_label.text = "战斗结束"
-	elif battle.battle_active:
+	elif state.active:
 		phase_label.text = "交战中"
 	else:
 		phase_label.text = "备战中"
-	if battle.is_siege():
+	if state.siege:
 		phase_label.text = "攻坚 · " + phase_label.text
 
 
-
-func refresh_controls() -> void:
-	if battle == null:
-		return
-	speed_button.text = "×0.5" if battle.speed_multiplier < 0.75 else "×%d" % int(battle.speed_multiplier)
-	pause_button.text = "继续" if get_tree().paused else "暂停"
-	range_button.set_pressed_no_signal(battle.show_combat_ranges)
+func refresh_controls(speed: float, range_visible: bool) -> void:
+	speed_button.text = "×0.5" if speed < 0.75 else "×%d" % int(speed)
+	set_paused(get_tree().paused)
+	range_button.set_pressed_no_signal(range_visible)
 
 
 func set_paused(paused: bool) -> void:
 	pause_button.text = "继续" if paused else "暂停"
-
-
-func _on_range_toggled(pressed: bool) -> void:
-	if battle != null:
-		battle.set_range_overlay(pressed)
 
 
 func show_countdown(text: String) -> void:
@@ -560,35 +561,12 @@ func show_result(result: Dictionary) -> void:
 
 
 func _result_team_name(team: int) -> String:
-	var name := battle.team_name(team)
-	if battle.team_name(0) == battle.team_name(1):
+	if _team_names.is_empty():
+		return GameState.team_short_name(team)
+	var name := _team_names[team]
+	if _team_names[0] == _team_names[1]:
 		return "%s（%s）" % [name, GameState.team_short_name(team)]
 	return name
-
-
-func _on_speed_pressed() -> void:
-	if battle != null:
-		battle.toggle_speed()
-
-
-func _on_pause_pressed() -> void:
-	if battle != null:
-		battle.toggle_pause()
-
-
-func _on_exit_pressed() -> void:
-	if battle != null:
-		battle.back_to_setup()
-
-
-func _on_rematch_pressed() -> void:
-	if battle != null:
-		battle.restart_battle()
-
-
-func _on_back_pressed() -> void:
-	if battle != null:
-		battle.back_to_setup()
 
 
 func _format_time(seconds: float) -> String:

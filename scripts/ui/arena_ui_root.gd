@@ -43,6 +43,6 @@ func fit_window(window_points: Vector2) -> void:
 		and (window_points.x < COMPACT_BELOW.x or window_points.y < COMPACT_BELOW.y)
 	var factor := COMPACT_SCALE if compact else 1.0
 	scale = Vector2.ONE * factor
-	size = get_viewport_rect().size / factor
+	set_size(get_viewport_rect().size / factor)
 	if was_compact != compact:
 		layout_changed.emit(compact)

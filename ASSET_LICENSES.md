@@ -62,8 +62,8 @@
 ## Pixelfx 牧师特效
 
 - `assets/fx/pixelfx/holy_laser_bolt.png`：`projectiles/laser-bolt`，holy palette。
-- `assets/fx/pixelfx/heal.png`：`holy/heal`，heal palette；仅导出特效层，未包含示例角色。
-- `assets/fx/pixelfx/healing_ring.png`：`holy/heal-aoe`（Healing ring）。
+- `assets/fx/pixelfx/roster_blessing.png`：`holy/heal`，使用薄荷绿调色板，保留特效层。
+- `assets/fx/pixelfx/roster_sanctuary.png`：参考 `holy/heal-aoe`（Healing ring）的俯视治疗光环。
 - `assets/fx/pixelfx/arrow_rain_volley_back.png`、`arrow_rain_volley_front.png`：`bows/arrow-rain-volley`，25 帧、30 FPS。预警圈与箭矢分层导出，精灵表半径为 70 像素。
 - 箭雨导出命令：`PIXELFX_DIR=../pixelfx node tools/pixelfx_split_layers.mjs bows/arrow-rain-volley --out assets/fx/pixelfx/arrow_rain_volley`。
 - `assets/fx/pixelfx/archer_piercing_arrow.png`：`bows/piercing-arrow-line`，13 帧、30 FPS。用 pixelfx 的 `node tools/render.mjs bows/piercing-arrow-line --sheet` 导出。
@@ -86,10 +86,11 @@
 - `assets/fx/pixelfx/ground_pound_25d_ground.png` 和 `ground_pound_25d_air.png` 来自本地 pixelfx 的 `moves/ground-pound-perspective`，55 帧、30 FPS、每帧 196×204。
 - 在 pixelfx 运行 `node tools/render.mjs moves/ground-pound-perspective --sheet --no-actor`。地面层传入 `--opts '{"depth":1,"layer":"ground"}'`，空中层传入 `--opts '{"layer":"air"}'`。Godot 会用战场相机投影地面层。
 
-## Pixelfx 眩晕、重击与普攻命中特效
+## Pixelfx 眩晕、重击与命中特效
 
 - `assets/fx/pixelfx/stunned.png` 来自 pixelfx 的 `status/stunned`。图集为每帧 60×64 像素、8 列、30 FPS、60 帧循环。在 pixelfx 检出中运行 `node tools/render.mjs status/stunned --sheet`，将 `records/status/stunned/stunned.png` 复制到游戏资源目录。
-- 眩晕、重击和普攻命中特效的完整许可见 [Stunned](assets/status/STUNNED_LICENSE.md)、[Heavy cleave](assets/FX_HEAVY_CLEAVE_LICENSE.md) 和 [Hit spark](assets/HIT_SPARK_LICENSE.md)。
+- 眩晕、重击的完整许可见 [Stunned](assets/status/STUNNED_LICENSE.md) 和 [Heavy cleave](assets/FX_HEAVY_CLEAVE_LICENSE.md)。
+- 骨箭、圣光弹、火球命中用的 `roster_bone_contact.png`、`roster_holy_contact.png` 和 `roster_fire_contact.png` 改编自 `impacts/hit-spark`，完整许可见 [Hit spark](assets/HIT_SPARK_LICENSE.md)。
 - `assets/fx/pixelfx/freeze_status.png` 来自 pixelfx 的 `ice/freeze`。游戏图集为 64 帧、30 FPS，改编保留结霜、封冰和碎冰阶段。碎冰手法的上游来源使用 MIT License，Copyright (c) 2026 Hugo Duprez。[pixelfx](https://github.com/patch-gg/pixelfx) · [Sprite Fusion Ice](https://www.spritefusion.com/pixel-art-vfx/ice)
 - 雷暴的云层和落雷来自 pixelfx 的 `lightning/storm-cloud` 与 `lightning/lightning-strike`。源效果的闪电画法源自 Sprite Fusion，MIT License，Copyright (c) 2026 Hugo Duprez。[pixelfx](https://github.com/patch-gg/pixelfx) · [Sprite Fusion Lightning](https://www.spritefusion.com/pixel-art-vfx/lightning)
 

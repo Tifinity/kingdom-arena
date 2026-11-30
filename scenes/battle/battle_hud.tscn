@@ -12,6 +12,11 @@ script = ExtResource("1")
 
 [node name="Root" type="Control" parent="."]
 layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("layout")
 
@@ -55,7 +60,7 @@ stretch_mode = 5
 
 [node name="BlueName" type="Label" parent="Root/TopBar/Margin/Row/BlueTeam/BlueHeader"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.573, 0.792, 1, 1)
+theme_override_colors/font_color = Color(0.509804, 0.741176, 0.811765, 1)
 theme_override_font_sizes/font_size = 24
 text = "晨曦王庭"
 
@@ -117,9 +122,9 @@ text = "5/5"
 
 [node name="RedName" type="Label" parent="Root/TopBar/Margin/Row/RedTeam/RedHeader"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.541, 0.588, 1)
+theme_override_colors/font_color = Color(0.913725, 0.533333, 0.470588, 1)
 theme_override_font_sizes/font_size = 24
-text = "暗影军团"
+text = "荒野兽人"
 horizontal_alignment = 2
 
 [node name="Crest" type="TextureRect" parent="Root/TopBar/Margin/Row/RedTeam/RedHeader"]

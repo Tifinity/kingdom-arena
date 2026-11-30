@@ -32,6 +32,7 @@ func _run_all() -> void:
 	await _test_catalog()
 	await _test_archer_kit()
 	await _test_setup_scene()
+	await _test_match_snapshot_and_viewport()
 	await _test_hero_lab()
 	await _test_compact_ui()
 	await _test_swordsman_kit()
@@ -457,7 +458,7 @@ func _test_setup_scene() -> void:
 	setup._refresh_panels()
 	var arena := setup.battle
 	var unit := arena.unit_in_slot(0, 0)
-	var destination := Vector2(650, 680) * (setup.get_viewport_rect().size / Battle.BASE_SIZE)
+	var destination := Vector2(650, 680)
 	var screen_point := arena.stage.ground_transform * destination
 	var original_position := unit.position
 	var original_color := unit.modulate
@@ -519,6 +520,51 @@ func _test_setup_scene() -> void:
 	GameState.reset_lineups()
 	setup.queue_free()
 	await get_tree().process_frame
+
+
+func _test_match_snapshot_and_viewport() -> void:
+	print("\n[对局配置] 1v1 草稿隔离与固定战场")
+	GameState.battle_mode = GameState.BattleMode.SIEGE
+	var custom_position := Vector2(600, 650)
+	GameState.set_deployment_position(0, 0, custom_position, Battle.default_formation_position(0, 0))
+	var saved_roster := GameState.get_lineup(0).duplicate()
+	var duel := BattleConfig.duel(UnitCatalog.get_definition(&"archer"), UnitCatalog.get_definition(&"werebear"))
+	var viewport := SubViewport.new()
+	viewport.own_world_3d = true
+	viewport.size = Vector2i(1600, 900)
+	add_child(viewport)
+	var setup: ArenaSetup = load("res://scenes/setup/setup_screen.tscn").instantiate()
+	setup.initial_match = duel
+	viewport.add_child(setup)
+	var battle := setup.battle
+	setup.start_initial_match()
+	_check(not battle.deploying and not battle.is_siege() and battle.team_sizes == [1, 1]
+		and battle.unit_in_slot(0, 0).definition.unit_id == &"archer", "1v1 明确使用自己的歼灭配置")
+	battle.hud.rematch_button.pressed.emit()
+	_check(battle.team_sizes == [1, 1] and not battle.is_siege(), "1v1 再战使用同一份配置")
+	_check(GameState.battle_mode == GameState.BattleMode.SIEGE and GameState.get_lineup(0) == saved_roster
+		and GameState.deployment_position(0, 0, Vector2.ZERO) == custom_position, "1v1 保留普通对局草稿")
+	battle.hud.back_button.pressed.emit()
+	_check(battle.deploying and battle.is_siege() and battle.unit_in_slot(0, 0).position == custom_position,
+		"1v1 返回布阵时恢复普通对局草稿")
+	var unit := battle.unit_in_slot(0, 0)
+	var base_position := battle.main_bases[0].position
+	var field := Rect2(battle.field_min, battle.field_max - battle.field_min)
+	var old_projection := battle.stage.ground_transform
+	setup.start_button.pressed.emit()
+	viewport.size = Vector2i(2000, 900)
+	await get_tree().process_frame
+	_check(unit.position == custom_position and battle.main_bases[0].position == base_position
+		and battle.field_min == field.position and battle.field_max == field.end,
+		"视口变化时，实战单位、基地和边界保持世界坐标")
+	var screen := battle.unit_screen_position(unit)
+	_check(battle.stage.ground_transform != old_projection and battle.unit_at_screen_position(screen) == unit
+		and battle.stage.screen_to_ground(battle.stage.ground_transform * unit.position).distance_to(unit.position) < 0.01,
+		"宽屏重新取景后，屏幕选取与地面坐标仍对齐")
+	viewport.queue_free()
+	await get_tree().process_frame
+	GameState.battle_mode = GameState.BattleMode.ELIMINATION
+	GameState.reset_lineups()
 
 
 func _test_hero_lab() -> void:
@@ -3822,7 +3868,7 @@ func _test_status_framework() -> void:
 	_check(stun_def != null and stun_def.icon != null and slow_def != null and slow_def.icon != null
 		and bleed_def != null and bleed_def.icon != null
 		and burn_def != null and burn_def.icon != null
-		and poison_def != null and poison_def.icon != null, "五种状态都有占位图标")
+		and poison_def != null and poison_def.icon != null, "五种状态都有状态图标")
 	var slime_definition := UnitCatalog.get_definition(&"slime")
 	var slime_acid: CombatActionDefinition = null
 	for action in slime_definition.actions:
@@ -4404,7 +4450,7 @@ func _test_tactical_movement() -> void:
 func _check_arena_projection(battle: Battle) -> void:
 	var stage := battle.stage
 	var view_size := battle.get_viewport_rect().size
-	var span := (battle.field_max - battle.field_min) / (view_size / Battle.BASE_SIZE)
+	var span := battle.field_max - battle.field_min
 	var training_span := Battle.TRAINING_FIELD_MAX - Battle.TRAINING_FIELD_MIN
 	var screen_min := stage.ground_transform * battle.field_min
 	var screen_max := stage.ground_transform * battle.field_max
@@ -4566,9 +4612,8 @@ func _test_siege() -> void:
 	_check(blue_base.is_main_base() and red_base.is_main_base()
 		and battle.team_sizes == [1, 1] and battle.hud._roster_cards.size() == 2,
 		"基地进入战场但不占英雄槽位")
-	var layout_scale := battle.get_viewport_rect().size / Battle.BASE_SIZE
-	_check(blue_base.position.is_equal_approx(blue_marker.position * layout_scale)
-		and red_base.position.is_equal_approx(red_marker.position * layout_scale),
+	_check(blue_base.position.is_equal_approx(blue_marker.position)
+		and red_base.position.is_equal_approx(red_marker.position),
 		"双方基地使用场景里的塔位标记")
 	var base_position := red_base.position
 	for id: StringName in [&"stun", &"slow", &"taunt"]:

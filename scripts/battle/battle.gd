@@ -6,6 +6,7 @@ extends Node2D
 
 signal battle_finished(winner: int)
 signal deployment_changed(active: bool)
+signal deployment_requested
 
 @export var deployment_enabled := false
 
@@ -24,7 +25,6 @@ const MUSIC_TRIM_DB := -2.0
 const MUSIC_FADE_SECONDS := 2.5
 
 const SETUP_SCENE := "res://scenes/setup/setup_screen.tscn"
-const BASE_SIZE := Vector2(1600.0, 900.0)
 const TRAINING_FIELD_MIN := Vector2(190.0, 430.0)
 const TRAINING_FIELD_MAX := Vector2(1410.0, 860.0)
 const FIELD_CENTER := (TRAINING_FIELD_MIN + TRAINING_FIELD_MAX) * 0.5
@@ -67,7 +67,6 @@ var speed_multiplier := 1.0
 var team_damage: Array[float] = [0.0, 0.0]
 var team_kills: Array[int] = [0, 0]
 var team_sizes: Array[int] = [0, 0]
-var team_max_hp_total: Array[float] = [0.0, 0.0]
 var selected_unit: Unit
 var show_combat_ranges := false
 var unit_damage: Dictionary = {}
@@ -78,6 +77,8 @@ var action_hits := 0
 
 ## 复跑入口在添加战斗场景前设置；普通对战和试炼场维持原来的行为。
 var replay_config: BattleReplayConfig
+var initial_config: BattleConfig
+var _match_config: BattleConfig
 var replay_tick := 0
 var replay_events: Array[Dictionary] = []
 var replay_result: Dictionary = {}
@@ -117,9 +118,12 @@ func _ready() -> void:
 	get_tree().paused = false
 	_viewport_size = get_viewport_rect().size
 	_refresh_layout()
-	mode = replay_config.mode if replay_config != null else GameState.battle_mode
+	_match_config = replay_config if replay_config != null else initial_config
+	if _match_config == null:
+		_match_config = BattleConfig.from_draft()
+	mode = _match_config.mode
 	get_viewport().size_changed.connect(_on_viewport_resized)
-	hud.bind(self)
+	_connect_hud()
 	if training_mode:
 		hud.visible = false
 		hud.process_mode = Node.PROCESS_MODE_DISABLED
@@ -130,7 +134,7 @@ func _ready() -> void:
 		if training_definition != null:
 			start_training(training_definition)
 	elif deployment_enabled:
-		_enter_deployment()
+		enter_deployment()
 	else:
 		if replay_config != null:
 			_rng.seed = replay_config.seed
@@ -138,52 +142,54 @@ func _ready() -> void:
 		hud.set_roster(units)
 		if replay_config != null:
 			return
-		if BattleTransition.is_loading():
-			var previous_process_mode := process_mode
-			process_mode = Node.PROCESS_MODE_DISABLED
-			await BattleTransition.finished
-			process_mode = previous_process_mode
 		_run_countdown()
 
 
-## 逻辑视口变化时重新计算战场边界；单位按相同比例平移，保持相对站位。
+func _connect_hud() -> void:
+	hud.speed_requested.connect(toggle_speed)
+	hud.pause_requested.connect(toggle_pause)
+	hud.range_overlay_requested.connect(set_range_overlay)
+	hud.deployment_requested.connect(back_to_setup)
+	hud.rematch_requested.connect(restart_battle)
+	hud.unit_selection_requested.connect(select_unit)
+	hud.field_selection_requested.connect(_select_at)
+	hud.configure(_hud_state, replay_config != null)
+
+
+func _hud_state() -> BattleHUDState:
+	var state := BattleHUDState.new()
+	state.team_names = [team_name(0), team_name(1)]
+	state.team_alive = [team_alive(0), team_alive(1)]
+	state.team_sizes = team_sizes.duplicate()
+	state.elapsed = elapsed
+	state.active = battle_active
+	state.finished = finished
+	state.siege = is_siege()
+	for team in 2:
+		var base := main_bases[team]
+		state.base_health.append(Vector2i(ceili(base.hp), ceili(base.max_hp)) if is_instance_valid(base) else Vector2i.ZERO)
+		if state.siege:
+			var slots := PackedFloat32Array()
+			for slot in GameState.TEAM_SIZE:
+				slots.append(respawn_remaining(team, slot))
+			state.respawns.append(slots)
+	return state
+
+
+## 视口变化只重算取景和投影，战场与单位始终使用同一套世界坐标。
 func _on_viewport_resized() -> void:
 	var next_size := get_viewport_rect().size
 	if next_size.x <= 1.0 or next_size.y <= 1.0:
 		return
-	var previous := _viewport_size
 	_viewport_size = next_size
 	_refresh_layout()
-	if replay_config != null:
-		return
-	if training_mode:
-		var layout_scale := _viewport_size / BASE_SIZE
-		var next_dummy := TRAINING_DUMMY_SPOT * layout_scale
-		if is_instance_valid(training_hero):
-			if training_positioning and is_instance_valid(training_dummy):
-				training_hero.position = clamp_unit_position(training_hero.position + next_dummy - training_dummy.position)
-			else:
-				training_hero.position = TRAINING_HERO_SPOT * layout_scale
-		if is_instance_valid(training_dummy):
-			training_dummy.position = next_dummy
-		return
-	if previous.x <= 1.0 or previous.y <= 1.0:
-		return
-	var ratio := next_size / previous
-	for unit in units:
-		if is_instance_valid(unit) and not unit.is_main_base():
-			unit.position = clamp_unit_position(unit.position * ratio)
-	for team in 2:
-		if is_instance_valid(main_bases[team]):
-			main_bases[team].position = _base_position(team)
 
 
 func _refresh_layout() -> void:
 	if _viewport_size.x <= 1.0 or _viewport_size.y <= 1.0:
 		return
-	var layout_scale := _viewport_size / BASE_SIZE if replay_config == null else Vector2.ONE
-	field_min = (TRAINING_FIELD_MIN if training_mode else BASE_FIELD_MIN) * layout_scale
-	field_max = (TRAINING_FIELD_MAX if training_mode else BASE_FIELD_MAX) * layout_scale
+	field_min = TRAINING_FIELD_MIN if training_mode else BASE_FIELD_MIN
+	field_max = TRAINING_FIELD_MAX if training_mode else BASE_FIELD_MAX
 	stage.frame_field(_viewport_size, field_min, field_max, training_mode)
 	ground_presentation.transform = stage.ground_transform
 	for unit in units:
@@ -192,13 +198,10 @@ func _refresh_layout() -> void:
 
 
 func _formation_position(team: int, slot: int) -> Vector2:
-	var default_position := _default_formation_position(team, slot)
-	if replay_config != null:
-		return replay_config.position_for_slot(team, slot, default_position)
-	return GameState.deployment_position(team, slot, default_position) * (_viewport_size / BASE_SIZE)
+	return _match_config.position_for_slot(team, slot, default_formation_position(team, slot))
 
 
-func _default_formation_position(team: int, slot: int) -> Vector2:
+static func default_formation_position(team: int, slot: int) -> Vector2:
 	var point: Vector2 = BASE_FORMATIONS[team][slot]
 	point.y = FIELD_CENTER.y + (point.y - FIELD_CENTER.y) * FORMATION_DEPTH_SCALE
 	return point
@@ -211,18 +214,20 @@ func unit_in_slot(team: int, slot: int) -> Unit:
 	return null
 
 
-func refresh_deployment() -> void:
+func refresh_deployment(config: BattleConfig = null) -> void:
 	if not deploying:
 		return
+	if config != null:
+		_match_config = config
+	mode = _match_config.mode
 	for team in 2:
 		for slot in GameState.TEAM_SIZE:
 			var unit := unit_in_slot(team, slot)
-			var unit_id: Variant = GameState.get_slot(team, slot)
+			var unit_id: Variant = _match_config.lineups[team][slot]
 			if unit != null and unit.definition.unit_id != unit_id:
 				if selected_unit == unit:
 					select_unit(null)
 				team_sizes[team] -= 1
-				team_max_hp_total[team] -= unit.max_hp
 				units.erase(unit)
 				unit.queue_free()
 				unit = null
@@ -234,14 +239,12 @@ func refresh_deployment() -> void:
 	_sync_main_bases()
 
 
-func set_deployment_position(team: int, slot: int, point: Vector2) -> void:
-	GameState.set_deployment_position(team, slot, point / (_viewport_size / BASE_SIZE), _default_formation_position(team, slot))
-
-
-func start_deployed_battle() -> void:
-	if not deploying or not GameState.lineup_ready():
+func start_deployed_battle(config: BattleConfig = null) -> void:
+	if not deploying:
 		return
-	refresh_deployment()
+	refresh_deployment(config)
+	if not _match_config.lineup_ready():
+		return
 	deploying = false
 	select_unit(null)
 	for unit in units:
@@ -251,12 +254,12 @@ func start_deployed_battle() -> void:
 	_run_countdown()
 
 
-func _enter_deployment() -> void:
+func enter_deployment(config: BattleConfig = null) -> void:
 	_reset_round()
 	deploying = true
 	hud.hide()
 	hud.process_mode = Node.PROCESS_MODE_DISABLED
-	refresh_deployment()
+	refresh_deployment(config)
 	deployment_changed.emit(true)
 
 
@@ -273,7 +276,7 @@ func _exit_tree() -> void:
 
 func _spawn_lineups() -> void:
 	for team in 2:
-		var lineup: Array = GameState.get_lineup(team) if replay_config == null else replay_config.lineups[team]
+		var lineup: Array = _match_config.lineups[team]
 		for slot in GameState.TEAM_SIZE:
 			var unit_id: Variant = lineup[slot]
 			if unit_id == null:
@@ -286,7 +289,6 @@ func _spawn_lineups() -> void:
 
 
 func _sync_main_bases() -> void:
-	mode = replay_config.mode if replay_config != null else GameState.battle_mode
 	for team in 2:
 		var base := main_bases[team]
 		if is_siege():
@@ -301,8 +303,7 @@ func _sync_main_bases() -> void:
 
 
 func _base_position(team: int) -> Vector2:
-	var layout_scale := _viewport_size / BASE_SIZE if replay_config == null else Vector2.ONE
-	return clamp_unit_position(_base_markers[team].position * layout_scale)
+	return clamp_unit_position(_base_markers[team].position)
 
 
 func is_siege() -> bool:
@@ -375,7 +376,6 @@ func _spawn_unit(definition: UnitDefinition, team: int, slot: int, spawn_positio
 	units.append(unit)
 	if count_in_lineup:
 		team_sizes[team] += 1
-		team_max_hp_total[team] += unit.max_hp
 	return unit
 
 
@@ -389,10 +389,9 @@ func start_training(definition: UnitDefinition) -> void:
 	training_dummy = null
 	if definition == null:
 		return
-	var layout_scale := _viewport_size / BASE_SIZE
-	training_hero = _spawn_unit(definition, 0, 0, TRAINING_HERO_SPOT * layout_scale)
+	training_hero = _spawn_unit(definition, 0, 0, TRAINING_HERO_SPOT)
 	var dummy_definition := TRAINING_DUMMY_DEFINITION as UnitDefinition
-	training_dummy = _spawn_unit(dummy_definition, 1, 2, TRAINING_DUMMY_SPOT * layout_scale)
+	training_dummy = _spawn_unit(dummy_definition, 1, 2, TRAINING_DUMMY_SPOT)
 	training_hero.face_direction(1.0)
 	training_dummy.face_direction(-1.0)
 	training_hero.on_battle_started()
@@ -416,7 +415,6 @@ func _reset_round() -> void:
 	team_damage = [0.0, 0.0]
 	team_kills = [0, 0]
 	team_sizes = [0, 0]
-	team_max_hp_total = [0.0, 0.0]
 	unit_damage.clear()
 	projectiles_fired = 0
 	action_casts = 0
@@ -429,6 +427,7 @@ func _reset_round() -> void:
 	if not training_mode:
 		get_tree().paused = false
 		hud.reset_round()
+		hud.refresh_controls(speed_multiplier, show_combat_ranges)
 
 
 func _clear_battlefield() -> void:
@@ -447,10 +446,6 @@ func _clear_battlefield() -> void:
 	for container in [projectiles_root, effects_root, combat_text]:
 		for child in container.get_children():
 			child.queue_free()
-
-
-func is_training_dummy(unit: Unit) -> bool:
-	return is_instance_valid(unit) and unit.definition != null and unit.definition.training_dummy
 
 
 func training_damage() -> float:
@@ -518,7 +513,7 @@ func _resolve_separation() -> void:
 			if not is_instance_valid(b) or not b.alive:
 				continue
 			# 稻草人固定站位，不被分离推挤，也不推开英雄。
-			if is_training_dummy(a) or is_training_dummy(b):
+			if a.is_training_dummy() or b.is_training_dummy():
 				continue
 			if (a.is_charging() or b.is_charging()) and not (a.is_main_base() or b.is_main_base()):
 				continue
@@ -554,19 +549,6 @@ func living_units(team := -1) -> Array[Unit]:
 			continue
 		result.append(unit)
 	return result
-
-
-func team_hp(team: int) -> float:
-	var total := 0.0
-	for unit in units:
-		if not is_instance_valid(unit) or unit.team != team or not unit.alive:
-			continue
-		total += unit.hp
-	return total
-
-
-func team_max_hp(team: int) -> float:
-	return team_max_hp_total[team]
 
 
 func team_alive(team: int) -> int:
@@ -632,7 +614,7 @@ func _finish(result_winner: int, reason := "elimination") -> void:
 			unit.brain.enabled = false
 	Engine.time_scale = 1.0
 	speed_multiplier = 1.0
-	hud.refresh_controls()
+	hud.refresh_controls(speed_multiplier, show_combat_ranges)
 	if battle_music.playing:
 		_music_fade = create_tween()
 		_music_fade.tween_property(battle_music, "volume_db", -48.0, MUSIC_FADE_SECONDS)
@@ -655,7 +637,6 @@ func _finish(result_winner: int, reason := "elimination") -> void:
 		return
 
 	var result: Dictionary = replay_result["summary"] if replay_config != null else _build_result(reason)
-	GameState.last_result = result
 	battle_finished.emit(winner)
 	hud.show_result(result)
 
@@ -768,29 +749,7 @@ func _record_replay_event(kind: String, source: Unit, target: Unit, fields: Dict
 
 
 func team_name(team: int) -> String:
-	if replay_config != null:
-		return GameState.TEAM_PRESETS[replay_config.presets[team]]["name"]
-	return GameState.team_name(team)
-
-
-## 扇形 AOE：以 source 为圆心，direction 为朝向，收集敌方单位。
-func units_in_cone(source: Unit, direction: Vector2, radius: float, half_angle_degrees: float) -> Array[Unit]:
-	var result: Array[Unit] = []
-	if not is_instance_valid(source):
-		return result
-	var dir := direction.normalized()
-	if dir.length_squared() < 0.0001:
-		dir = Vector2(float(source.facing), 0.0)
-	var half_angle := deg_to_rad(absf(half_angle_degrees))
-	for unit in living_units():
-		if unit.team == source.team:
-			continue
-		var offset := unit.global_position - source.global_position
-		if offset.length() > radius + unit.body_radius:
-			continue
-		if offset.length_squared() < 0.0001 or absf(dir.angle_to(offset.normalized())) <= half_angle:
-			result.append(unit)
-	return result
+	return _match_config.team_name(team)
 
 
 func units_in_circle(source: Unit, center: Vector2, radius: float) -> Array[Unit]:
@@ -803,29 +762,6 @@ func enemies_in_circle(source_team: int, center: Vector2, radius: float) -> Arra
 		if unit.team == source_team:
 			continue
 		if unit.global_position.distance_to(center) <= radius + unit.body_radius:
-			result.append(unit)
-	return result
-
-
-## 直线矩形：从 source 沿 direction 延伸 length，全宽 width。
-func units_in_rect(source: Unit, direction: Vector2, length: float, width: float) -> Array[Unit]:
-	var result: Array[Unit] = []
-	if not is_instance_valid(source):
-		return result
-	var dir := direction.normalized()
-	if dir.length_squared() < 0.0001:
-		dir = Vector2(float(source.facing), 0.0)
-	var side := Vector2(-dir.y, dir.x)
-	var half_width := maxf(width, 1.0) * 0.5
-	for unit in living_units():
-		if unit.team == source.team:
-			continue
-		var offset := unit.global_position - source.global_position
-		var forward := offset.dot(dir)
-		var lateral := absf(offset.dot(side))
-		if forward < -unit.body_radius or forward > length + unit.body_radius:
-			continue
-		if lateral <= half_width + unit.body_radius:
 			result.append(unit)
 	return result
 
@@ -893,7 +829,7 @@ func toggle_speed() -> void:
 	else:
 		speed_multiplier = 0.5
 	Engine.time_scale = speed_multiplier
-	hud.refresh_controls()
+	hud.refresh_controls(speed_multiplier, show_combat_ranges)
 
 
 func toggle_pause() -> void:
@@ -906,31 +842,26 @@ func set_range_overlay(value: bool) -> void:
 	for unit in units:
 		if is_instance_valid(unit):
 			unit.set_range_overlay_visible(value)
-
-
-func toggle_range_overlay() -> void:
-	set_range_overlay(not show_combat_ranges)
+	hud.refresh_controls(speed_multiplier, show_combat_ranges)
 
 
 func restart_battle() -> void:
-	if replay_config != null:
+	if replay_config != null or deploying:
 		return
-	if deployment_enabled:
-		if deploying:
-			return
-		_reset_round()
-		_spawn_lineups()
-		_show_combat_hud()
-		_run_countdown()
-	else:
-		BattleTransition.start()
+	_reset_round()
+	_spawn_lineups()
+	_show_combat_hud()
+	_run_countdown()
 
 
 func back_to_setup() -> void:
 	if replay_config != null:
 		return
 	if deployment_enabled:
-		_enter_deployment()
+		if deployment_requested.has_connections():
+			deployment_requested.emit()
+		else:
+			enter_deployment()
 		return
 	Engine.time_scale = 1.0
 	get_tree().paused = false

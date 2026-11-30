@@ -46,8 +46,6 @@ const effects = [
     opts: { palette: fire, aim: -0.85, light: 0.88 } },
   { name: "fire_landing", effect: ground, groundRadius: rangePulse.radius, burst: "fire_contact",
     clipToTrainingFloor: true, opts: { palette: fire } },
-  { name: "icebolt", id: "ice/ice-lance", flight: true, scale: 0.90,
-    opts: { palette: frost, length: 37, light: 0.7 } },
   { name: "ice_contact", id: "ice/snowflake-burst", scale: 0.86, start: 5, fps: 88, pivotY: 58,
     opts: { palette: frost, count: 7, light: 0.78 } },
 ];

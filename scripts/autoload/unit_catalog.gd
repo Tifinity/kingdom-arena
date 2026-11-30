@@ -25,11 +25,9 @@ func _ready() -> void:
 func _load_units() -> void:
 	_units.clear()
 	_by_id.clear()
-	var dir := DirAccess.open(UNIT_DIR)
-	if dir == null:
-		push_error("无法打开英雄目录: %s" % UNIT_DIR)
-		return
-	for file in dir.get_files():
+	var files := ResourceLoader.list_directory(UNIT_DIR)
+	files.sort()
+	for file in files:
 		if not file.ends_with(".tres"):
 			continue
 		var resource: Resource = load(UNIT_DIR.path_join(file))
@@ -39,6 +37,8 @@ func _load_units() -> void:
 				resource.apply_stat_override(override)
 			_units.append(resource)
 			_by_id[resource.unit_id] = resource
+	if _units.is_empty():
+		push_error("英雄目录没有可加载的英雄: %s" % UNIT_DIR)
 	_units.sort_custom(func(a: UnitDefinition, b: UnitDefinition) -> bool:
 		return a.roster_order < b.roster_order
 	)
@@ -89,9 +89,3 @@ func save_stat_override(unit_id: StringName, stats: Dictionary) -> Error:
 
 func get_stat_override(unit_id: StringName) -> Dictionary:
 	return _overrides.get_value("units", String(unit_id), {})
-
-
-func clear_stat_override(unit_id: StringName) -> void:
-	_overrides.erase_section_key("units", String(unit_id))
-	if _persist_overrides:
-		_overrides.save(OVERRIDES_PATH)

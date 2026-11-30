@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da4j1htliqc3s"
-path="res://.godot/imported/poison.png-596c055be97c6c46870d4ba1c89f8181.ctex"
+uid="uid://ckjups3x7d03v"
+path="res://.godot/imported/arena-match-1-cover-formation-clean.png-c10017affe725c341353571551f325d1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/status/poison.png"
-dest_files=["res://.godot/imported/poison.png-596c055be97c6c46870d4ba1c89f8181.ctex"]
+source_file="res://arena-match-1-cover-formation-clean.png"
+dest_files=["res://.godot/imported/arena-match-1-cover-formation-clean.png-c10017affe725c341353571551f325d1.ctex"]
 
 [params]
 

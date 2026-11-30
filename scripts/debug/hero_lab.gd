@@ -742,11 +742,7 @@ func _start_1v1() -> void:
 	if opponent_index < 0 or opponent_index >= _opponents.size():
 		opponent_index = 0
 	var opponent := _opponents[opponent_index]
-	GameState.clear_lineup(0)
-	GameState.clear_lineup(1)
-	GameState.set_slot(0, 0, selected_definition.unit_id)
-	GameState.set_slot(1, 0, opponent.unit_id)
-	BattleTransition.start()
+	BattleTransition.start(BattleConfig.duel(selected_definition, opponent))
 
 
 func _go_to_main_menu() -> void:

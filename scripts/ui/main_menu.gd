@@ -13,6 +13,7 @@ var _window_sizes: Array[Vector2i] = []
 
 
 func _ready() -> void:
+	FrontEndMusic.set_ambient(true)
 	elimination_button.pressed.connect(_open_arena.bind(GameState.BattleMode.ELIMINATION))
 	%Siege.pressed.connect(_open_arena.bind(GameState.BattleMode.SIEGE))
 	%HeroLab.pressed.connect(_open_lab)
@@ -24,6 +25,10 @@ func _ready() -> void:
 	_bind_volume(%SfxSlider, %SfxValue, AudioMix.SFX)
 	DisplaySettings.restore_at_launch.call_deferred()
 	elimination_button.grab_focus()
+
+
+func _exit_tree() -> void:
+	FrontEndMusic.set_ambient(false)
 
 
 func _open_arena(mode: GameState.BattleMode) -> void:

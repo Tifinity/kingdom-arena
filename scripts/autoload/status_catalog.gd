@@ -16,17 +16,17 @@ func _ready() -> void:
 func _load_definitions() -> void:
 	_definitions.clear()
 	_by_id.clear()
-	var dir := DirAccess.open(STATUS_DIR)
-	if dir == null:
-		push_error("无法打开状态目录: %s" % STATUS_DIR)
-		return
-	for file in dir.get_files():
+	var files := ResourceLoader.list_directory(STATUS_DIR)
+	files.sort()
+	for file in files:
 		if not file.ends_with(".tres"):
 			continue
 		var resource: Resource = load(STATUS_DIR.path_join(file))
 		if resource is StatusDefinition:
 			_definitions.append(resource)
 			_by_id[resource.id] = resource
+	if _definitions.is_empty():
+		push_error("状态目录没有可加载的状态: %s" % STATUS_DIR)
 
 
 func all() -> Array[StatusDefinition]:

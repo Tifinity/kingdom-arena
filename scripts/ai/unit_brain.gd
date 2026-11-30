@@ -36,7 +36,6 @@ var planned_direction := Vector2.ZERO
 var planned_point := Vector2.ZERO
 var planned_has_point := false
 var planned_target_count := 0
-var plan_score := 0.0
 var plan_reason := ""
 var observation: Dictionary = {}
 var judgment: Dictionary = {}
@@ -286,7 +285,6 @@ func _decide() -> void:
 	planned_point = Vector2.ZERO
 	planned_has_point = false
 	planned_target_count = 0
-	plan_score = 0.0
 	plan_reason = ""
 
 	if target == null or not is_instance_valid(target) or not target.alive:
@@ -466,7 +464,6 @@ func _select_action() -> ActionPlan:
 				planned_point = candidate_point
 				planned_has_point = candidate_has_point
 				planned_target_count = int(evaluation.hits)
-				plan_score = score
 				plan_reason = evaluation.reason
 				best_plan = ActionPlan.create(action, candidate, candidate_direction, candidate_point, candidate_has_point)
 	return best_plan
@@ -666,20 +663,6 @@ func _self_area_has_enemy(action: CombatActionDefinition) -> bool:
 				or effect.kind == ActionEffectDefinition.Kind.DISPLACE):
 			return not ActionTargetQuery.enemies(unit, effect, unit, Vector2.ZERO).is_empty()
 	return true
-
-
-func _count_targets_in_effect(_action: CombatActionDefinition, effect: ActionEffectDefinition) -> int:
-	if unit.battle == null:
-		return 0
-	var direction := Vector2(float(unit.facing), 0.0)
-	if target != null:
-		direction = (target.global_position - unit.global_position).normalized()
-	if effect.shape == ActionEffectDefinition.Shape.CONE:
-		return unit.battle.units_in_cone(unit, direction, effect.radius, effect.half_angle).size()
-	if effect.shape == ActionEffectDefinition.Shape.CIRCLE:
-		var center := target.global_position if target != null else unit.global_position
-		return unit.battle.units_in_circle(unit, center, effect.radius).size()
-	return 0
 
 
 # --- A：行动 ------------------------------------------------------------

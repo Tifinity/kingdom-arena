@@ -29,7 +29,6 @@ var guard_reward_shield_duration := 0.0
 var shield := 0.0
 var shield_time := 0.0
 var summoned := false
-var last_heal_amount := 0.0
 ## 兼容旧测试/UI 的只读视图；真实状态数据在 StatusController 的 StatusInstance 里。
 var stun_time: float:
 	get:
@@ -51,12 +50,9 @@ var attack_interval := 1.0
 var attack_range := 80.0
 var move_speed := 100.0
 var armor := 0.0
-var attack_windup := 0.3
-var attack_anim_duration := 0.4
 var body_radius := 30.0
 var character_height := 24.0
 var projectile_kind := 0
-var attack_animation: StringName = &"attack_01"
 var accent_color := Color.WHITE
 
 var target: Unit
@@ -73,11 +69,9 @@ var action_cooldowns: Dictionary = {}
 var basic_mana_hit_count := 0
 var is_selected := false
 var initialized := false
-var preview_mode := false
 
 var intent: int = 0
 var intent_reason := ""
-var last_damage_source: Unit
 
 var _flash_left := 0.0
 var _current_animation: StringName = &""
@@ -95,11 +89,6 @@ var _muzzle_marker: Marker2D
 @onready var status_controller: UnitStatusController = $StatusController
 @onready var brain: UnitBrain = $Brain
 @onready var state_machine: UnitStateMachine = $StateMachine
-
-## 兼容旧测试/表现代码；眩晕 VFX 现在由 StatusController 根据 StatusDefinition 创建。
-var stun_fx: StunStars:
-	get:
-		return status_controller.get_vfx(&"stun") as StunStars if status_controller != null else null
 
 
 func setup(p_battle: Node, p_team: int, p_slot: int, p_definition: UnitDefinition) -> void:
@@ -131,12 +120,9 @@ func setup(p_battle: Node, p_team: int, p_slot: int, p_definition: UnitDefinitio
 	attack_range = p_definition.attack_range
 	move_speed = p_definition.move_speed
 	armor = p_definition.armor
-	attack_windup = p_definition.attack_windup
 	body_radius = p_definition.body_radius
 	character_height = p_definition.character_height
 	projectile_kind = p_definition.projectile_kind
-	attack_animation = p_definition.attack_animation
-	attack_anim_duration = _measure_animation(attack_animation, 0.4)
 	actions = p_definition.actions.duplicate()
 	action_cooldowns.clear()
 	for action in actions:
@@ -191,17 +177,6 @@ func is_training_dummy() -> bool:
 
 func is_main_base() -> bool:
 	return definition != null and definition.main_base
-
-
-## 调试用：不挂 Battle，只把一名英雄的资源和场景初始化好，停在 idle。
-## Hero Lab / 单英雄场景可以用它手动预览任意动画，不经过 AI 和状态机。
-func setup_preview(p_definition: UnitDefinition) -> void:
-	setup(null, 0, 0, p_definition)
-	preview_mode = true
-	brain.enabled = false
-	state_machine.set_physics_process(false)
-	visual.speed_scale = 1.0
-	play_animation(&"idle", true)
 
 
 func on_battle_started() -> void:
@@ -263,15 +238,6 @@ func current_attack_interval() -> float:
 	return 1.0 / current_attack_speed()
 
 
-func play_preview_animation(animation: StringName) -> bool:
-	if not preview_mode:
-		return false
-	visual.speed_scale = 1.0
-	_current_animation = &""
-	play_animation(animation, true)
-	return _current_animation == animation
-
-
 ## 召唤物出场：先播放自身 summon 动画，再接入正常 Brain/FSM。
 func play_summon_intro() -> void:
 	if not alive:
@@ -297,16 +263,8 @@ func _process(delta: float) -> void:
 		return
 	if _flash_left > 0.0:
 		_flash_left = maxf(0.0, _flash_left - delta)
-		if _flash_left > 0.0:
-			visual.modulate = Color(1.0, 0.58, 0.58, 1.0)
-		elif guard_time > 0.0:
-			visual.modulate = Color(1.0, 0.88, 0.52, 1.0)
-		elif shield > 0.0:
-			visual.modulate = Color(0.72, 0.92, 1.0, 1.0)
-		elif status_controller.has_status(&"burn"):
-			visual.modulate = Color(1.0, 0.65, 0.35, 1.0)
-		else:
-			visual.modulate = Color.WHITE
+	if _flash_left > 0.0:
+		visual.modulate = Color(1.0, 0.58, 0.58, 1.0)
 	elif guard_time > 0.0:
 		visual.modulate = Color(1.0, 0.88, 0.52, 1.0)
 	elif shield > 0.0:
@@ -417,10 +375,6 @@ func is_target_in_range(extra := 0.0) -> bool:
 	return has_live_target() and distance_to_target() <= basic_target_reach(extra)
 
 
-func desired_stop_distance() -> float:
-	return maxf(basic_target_reach(-12.0), 40.0)
-
-
 ## 每名英雄围绕目标占据不同的位置：同排英雄沿 Y 轴错开，
 ## 避免 5 个人全部挤在同一个攻击点上，也让血条和特效更易读。
 func desired_combat_position() -> Vector2:
@@ -501,14 +455,11 @@ func spend_mana(action: CombatActionDefinition) -> void:
 func apply_debug_stats(stats: Dictionary) -> void:
 	if not alive:
 		return
-	var old_max_hp := max_hp
 	var old_range := attack_range
 	var old_ratio := hp / max_hp if max_hp > 0.0 else 1.0
 	if stats.has("max_hp"):
 		max_hp = maxf(1.0, float(stats["max_hp"]))
 		hp = clampf(max_hp * old_ratio, 1.0, max_hp)
-		if battle != null and battle.has_method("team_max_hp_total"):
-			battle.team_max_hp_total[team] += max_hp - old_max_hp
 	if stats.has("attack_damage"):
 		attack_damage = maxf(1.0, float(stats["attack_damage"]))
 	if stats.has("attack_speed"):
@@ -683,8 +634,6 @@ func heal(amount: float, healer: Unit = null) -> void:
 	if hp > before:
 		if battle != null:
 			battle.spawn_heal_text(get_effect_point(), hp - before)
-		if healer != null:
-			healer.last_heal_amount += hp - before
 		sync_conditional_passives()
 
 
@@ -946,7 +895,6 @@ func take_damage(raw_amount: float, source: Unit, hit_position: Variant = null, 
 			battle.spawn_hit_spark(get_effect_point(), Color(0.35, 0.85, 1.0), 1.2)
 			return
 	hp = maxf(0.0, hp - amount)
-	last_damage_source = source
 	health_bar.set_ratio(hp / max_hp)
 	_flash_left = 0.09
 	visual.modulate = Color(1.0, 0.58, 0.58, 1.0)

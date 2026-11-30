@@ -1,11 +1,10 @@
 class_name BattleReplayConfig
-extends RefCounted
+extends BattleConfig
 
 ## 对阵输入。槽位和随机种子独立于当前窗口及布阵页的编辑状态。
 const SCHEMA := 1
 const TICKS_PER_SECOND := 60
 const MAX_TICKS := GameState.BATTLE_TIME_LIMIT_SECONDS * TICKS_PER_SECOND
-const SOURCE_DIRS := ["assets", "resources", "scenes", "scripts", "shaders"]
 const OVERRIDE_FIELDS := [
 	"max_hp", "attack_damage", "attack_speed", "attack_range", "armor",
 	"move_speed", "max_mana", "starting_mana", "mana_regen",
@@ -13,11 +12,7 @@ const OVERRIDE_FIELDS := [
 
 const MODE_NAMES := ["elimination", "siege"]
 
-var mode := GameState.BattleMode.ELIMINATION
 var seed: int
-var lineups: Array
-var presets: Array
-var positions: Array = []
 var revision: String
 var engine_version: String
 var stat_overrides: Dictionary = {}
@@ -29,15 +24,7 @@ static var _project_revision := ""
 static func from_setup() -> BattleReplayConfig:
 	var config := BattleReplayConfig.new()
 	config.seed = randi()
-	config.mode = GameState.battle_mode
-	config.lineups = GameState.lineups.duplicate(true)
-	config.presets = [GameState.selected_team_preset(0), GameState.selected_team_preset(1)]
-	for team in 2:
-		var slots: Array = []
-		for slot in GameState.TEAM_SIZE:
-			var point := GameState.deployment_position(team, slot, Vector2.INF)
-			slots.append([point.x, point.y] if point.is_finite() else null)
-		config.positions.append(slots)
+	config.capture_draft()
 	config.revision = project_revision()
 	config.engine_version = _engine_build()
 	for definition in UnitCatalog.all():
@@ -62,11 +49,6 @@ func to_dict() -> Dictionary:
 	if not positions.is_empty():
 		data["positions"] = positions
 	return data
-
-
-func position_for_slot(team: int, slot: int, default_position: Vector2) -> Vector2:
-	var point: Variant = null if positions.is_empty() else positions[team][slot]
-	return default_position if point == null else Vector2(point[0], point[1])
 
 
 func unit_definition(unit_id: StringName) -> UnitDefinition:
@@ -213,31 +195,6 @@ static func _validate_overrides(overrides: Variant) -> String:
 
 ## 内容指纹包含尚未提交的资源和脚本改动，且不依赖本机 Git 或 Godot 导入缓存。
 static func project_revision() -> String:
-	if not _project_revision.is_empty():
-		return _project_revision
-	var paths: PackedStringArray = [
-		"res://project.godot", "res://default_bus_layout.tres",
-		"res://tools/replay_battle.gd", "res://tools/replay_battle.tscn",
-	]
-	for directory: String in SOURCE_DIRS:
-		_append_source_paths("res://" + directory, paths)
-	paths.sort()
-	var context := HashingContext.new()
-	context.start(HashingContext.HASH_SHA256)
-	for path: String in paths:
-		var digest := FileAccess.get_sha256(path)
-		if digest.is_empty():
-			return ""
-		context.update(("%s:%s\n" % [path, digest]).to_utf8_buffer())
-	_project_revision = context.finish().hex_encode()
+	if _project_revision.is_empty():
+		_project_revision = BattleContentRevision.read()
 	return _project_revision
-
-
-static func _append_source_paths(directory: String, paths: PackedStringArray) -> void:
-	for file: String in DirAccess.get_files_at(directory):
-		# 对阵和结果 JSON、导入缓存均不影响模拟版本。
-		if not file.begins_with(".") and file.get_extension() not in ["import", "tmp", "json"]:
-			paths.append(directory.path_join(file))
-	for child: String in DirAccess.get_directories_at(directory):
-		if not child.begins_with("."):
-			_append_source_paths(directory.path_join(child), paths)

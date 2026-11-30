@@ -259,13 +259,6 @@ func has_tag(tag: StringName) -> bool:
 	return false
 
 
-func has_any_tag(tags: Array[StringName]) -> bool:
-	for tag in tags:
-		if has_tag(tag):
-			return true
-	return false
-
-
 func can_move() -> bool:
 	for instance in _instances:
 		if instance.definition.behavior.blocks_move(instance):

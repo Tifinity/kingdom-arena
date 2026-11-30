@@ -138,7 +138,6 @@
       "roster_sanctuary": [{"stem": "radiance_air", "offset_ms": 0, "length_ms": 297, "peak": 0.08}, {"stem": "roster_heal_body", "offset_ms": 0, "length_ms": 286, "peak": 0.18}, {"stem": "roster_heal_fifth", "offset_ms": 32, "length_ms": 252, "peak": 0.137}, {"stem": "roster_holy_glint", "offset_ms": 96, "length_ms": 160, "peak": 0.09}],
       "roster_fire_launch": [{"stem": "roster_ember_air", "offset_ms": 0, "length_ms": 173, "peak": 0.19}, {"stem": "roster_ember_thud", "offset_ms": 12, "length_ms": 105, "peak": 0.117}],
       "roster_fire_hit": [{"stem": "roster_ember_thud", "offset_ms": 0, "length_ms": 150, "peak": 0.245}, {"stem": "roster_ember_air", "offset_ms": 4, "length_ms": 160, "peak": 0.19}],
-      "roster_ice_launch": [{"stem": "roster_ice_slide", "offset_ms": 0, "length_ms": 171, "peak": 0.173}, {"stem": "roster_holy_glint", "offset_ms": 22, "length_ms": 117, "peak": 0.065}],
       "roster_ice_hit": [{"stem": "roster_ice_crack", "offset_ms": 0, "length_ms": 102, "peak": 0.213}, {"stem": "roster_ice_slide", "offset_ms": 17, "length_ms": 156, "peak": 0.128}, {"stem": "roster_holy_glint", "offset_ms": 39, "length_ms": 134, "peak": 0.075}],
       "roster_grace": [{"stem": "roster_holy_glint", "offset_ms": 21, "length_ms": 143, "peak": 0.11}, {"stem": "roster_heal_fifth", "offset_ms": 45, "length_ms": 122, "peak": 0.07}]
     }
